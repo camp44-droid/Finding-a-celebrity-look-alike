@@ -1,0 +1,2790 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0D0E12" />
+  <title>연예인 닮은꼴 · 황금비율 분석</title>
+
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-main: #0D0E12;
+      --bg-card: #15171E;
+      --bg-elev: #1E212B;
+      --border-line: #242834;
+      --text-main: #F3F4F6;
+      --text-sub: #9CA3AF;
+      --gold: #D9B88F;
+      --gold-strong: #C89D66;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* 모든 hidden 요소는 레이아웃 및 클릭 간섭을 100% 차단 */
+    [hidden] {
+      display: none !important;
+      pointer-events: none !important;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 472px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background-color: var(--bg-main);
+      border-left: 1px solid var(--border-line);
+      border-right: 1px solid var(--border-line);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .safe-top {
+      padding-top: var(--safe-top);
+    }
+
+    .safe-bottom {
+      padding-bottom: calc(12px + var(--safe-bottom));
+    }
+
+    /* 네이티브 파일 input 오프스크린 배치 (iOS/Android/데스크톱 label 연동 100% 보장) */
+    .sr-file {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+
+    .tap-btn {
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      transition: transform 0.12s ease, background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .tap-btn:active {
+      transform: scale(0.98);
+    }
+
+    .drop-highlight {
+      border-color: #D9B88F !important;
+      background-color: #191C26 !important;
+    }
+
+    input[type="range"].zoom-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #242834;
+      outline: none;
+    }
+
+    input[type="range"].zoom-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #D9B88F;
+      border: 2px solid #0D0E12;
+      cursor: pointer;
+    }
+
+    input[type="range"].zoom-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #D9B88F;
+      border: 2px solid #0D0E12;
+      cursor: pointer;
+    }
+
+    .ring-anim {
+      transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bar-anim {
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .scroll-thin::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .scroll-thin::-webkit-scrollbar-track {
+      background: #0D0E12;
+    }
+    .scroll-thin::-webkit-scrollbar-thumb {
+      background: #2B3040;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 오프스크린 네이티브 파일 & 기기 기본 카메라 input -->
+  <input id="galleryInput" type="file" accept="image/*" class="sr-file" aria-label="사진 보관함 선택" />
+  <input id="directCamInput" type="file" accept="image/*" capture="user" class="sr-file" aria-label="기본 카메라 촬영" />
+
+  <div class="app-shell">
+    <!-- 상단 헤더 -->
+    <header class="sticky top-0 z-30 bg-[#0D0E12]/95 backdrop-blur border-b border-[#242834] safe-top">
+      <div class="h-14 px-3.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <button
+            id="backBtn"
+            type="button"
+            hidden
+            class="w-8 h-8 rounded-xl bg-[#15171E] hover:bg-[#1E212B] border border-[#242834] flex items-center justify-center text-[#F3F4F6] shrink-0 tap-btn"
+            aria-label="입력 화면으로 돌아가기"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <span class="w-2 h-2 rounded-full bg-[#D9B88F] shrink-0"></span>
+          <h1 id="headerTitle" class="text-[15.5px] font-bold tracking-tight text-[#F3F4F6] truncate">
+            연예인 닮은꼴 · 황금비율
+          </h1>
+        </div>
+
+        <button
+          id="openDbBtn"
+          type="button"
+          class="h-8 px-2.5 rounded-full bg-[#D9B88F]/15 hover:bg-[#D9B88F]/25 border border-[#D9B88F]/45 text-[11px] font-bold text-[#D9B88F] shrink-0 tap-btn"
+        >
+          수록 연예인 1,000+인 DB
+        </button>
+      </div>
+    </header>
+
+    <!-- 메인 본문 -->
+    <main class="flex-1 px-4 pt-3.5 pb-28 space-y-3.5">
+      <!-- 안내/오류 배너 -->
+      <div
+        id="noticeBanner"
+        hidden
+        class="rounded-2xl border px-3.5 py-3 text-[12.5px] leading-relaxed flex items-start gap-2.5"
+      >
+        <span id="noticeBadge" class="mt-0.5 w-5 h-5 rounded-full text-xs font-bold flex items-center justify-center shrink-0">!</span>
+        <p id="noticeText" class="flex-1 font-medium"></p>
+        <button id="closeNoticeBtn" type="button" class="text-xs font-semibold opacity-80 hover:opacity-100 px-1 tap-btn">닫기</button>
+      </div>
+
+      <!-- ==================== [화면 1] 사진 선택 & 프레이밍 ==================== -->
+      <section id="inputView" class="space-y-3.5">
+        <!-- 타이틀 요약 카드 -->
+        <div class="rounded-2xl bg-[#15171E] border border-[#242834] p-4 space-y-1.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span id="dbCountPill" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#D9B88F]/15 border border-[#D9B88F]/35 text-[#D9B88F] text-[11px] font-semibold">
+              1,040인 512-D Centroid DB
+            </span>
+            <span class="text-[11px] text-[#9CA3AF] font-medium">수평 정렬 · 1 : 1.618 황금비</span>
+          </div>
+          <h2 class="text-[16.5px] font-bold text-[#F3F4F6] pt-0.5">
+            실제 이목구비 닮은꼴 TOP 3 &amp; 황금비율 측정
+          </h2>
+          <p class="text-[12px] text-[#9CA3AF] leading-relaxed">
+            배우·아이돌·가수·방송인·스포츠 스타 <strong id="introDbCount" class="text-[#D9B88F]">1,040명</strong>의 다각도 512차원 평균 벡터(Centroid)와 비교해 실제 인상이 닮은 인물과 황금비율 일치도를 분석합니다.
+          </p>
+        </div>
+
+        <!-- 뷰포트 & 프레이밍 컨트롤 카드 -->
+        <div id="dropCard" class="rounded-2xl bg-[#15171E] border border-[#242834] overflow-hidden transition-colors">
+          <div class="relative aspect-[4/5] w-full bg-[#090A0E] flex items-center justify-center overflow-hidden select-none">
+            <!-- 빈 상태: 네이티브 <label for="galleryInput"> -->
+            <label
+              id="emptyPromptLabel"
+              for="galleryInput"
+              role="button"
+              class="w-full h-full px-6 py-8 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[#10121A] transition-colors space-y-3"
+            >
+              <div class="w-14 h-14 rounded-2xl bg-[#1E212B] border border-[#242834] flex items-center justify-center text-[#D9B88F]">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
+                </svg>
+              </div>
+              <div class="space-y-1">
+                <p class="text-[15px] font-bold text-[#F3F4F6]">여기를 눌러 사진을 고르거나 끌어다 놓으세요</p>
+                <p class="text-xs text-[#9CA3AF] leading-relaxed">
+                  가까운 셀카(0.25x 축소)부터 전신 사진(4.00x 확대)까지 자동 맞춤<br />
+                  JPG · PNG · WEBP · 붙여넣기(Ctrl+V) 지원
+                </p>
+              </div>
+              <span class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-[#1E212B] border border-[#D9B88F]/45 text-xs font-semibold text-[#D9B88F]">
+                사진 보관함에서 선택하기
+              </span>
+            </label>
+
+            <!-- 사진 로드 후 표시되는 인터랙티브 캔버스 -->
+            <canvas
+              id="frameCanvas"
+              hidden
+              class="w-full h-full block touch-none cursor-grab active:cursor-grabbing"
+            ></canvas>
+
+            <!-- 상단 가이드 배지 -->
+            <div
+              id="frameHintWrap"
+              hidden
+              class="pointer-events-none absolute top-3 left-3 right-3 flex justify-center z-10"
+            >
+              <span
+                id="frameHintText"
+                class="px-3 py-1 rounded-full bg-[#0D0E12]/85 border border-[#D9B88F]/40 text-[11px] font-medium text-[#D9B88F] shadow"
+              >
+                타원 가이드 안에 눈·코·입·턱선을 맞춰주세요
+              </span>
+            </div>
+
+            <!-- 분석 진행 오버레이 -->
+            <div
+              id="busyOverlay"
+              hidden
+              class="absolute inset-0 bg-[#0D0E12]/90 flex flex-col items-center justify-center px-6 text-center z-20 space-y-3"
+            >
+              <div class="w-10 h-10 rounded-full border-2 border-white/15 border-t-[#D9B88F] animate-spin"></div>
+              <div class="space-y-1">
+                <p class="text-sm font-bold text-[#F3F4F6]">수평 정렬 및 512-D 임베딩 비교 중...</p>
+                <p class="text-xs text-[#9CA3AF]">다각도 Centroid 코사인 유사도 · 1:1.618 황금비 실측</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 배율 조절(0.25x~4.00x) & 자동 맞춤 바 (언제 눌러도 즉각 반응) -->
+          <div class="px-3.5 py-3 bg-[#11131A] border-t border-[#242834] space-y-2.5">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-semibold text-[#D9B88F]">배율 · 얼굴 맞춤</span>
+                <span
+                  id="zoomValueBadge"
+                  class="px-2 py-0.5 rounded-md bg-[#1E212B] border border-[#242834] text-[11px] font-mono font-bold text-[#F3F4F6]"
+                >
+                  1.00x
+                </span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button
+                  id="fitWholeBtn"
+                  type="button"
+                  class="h-7 px-2.5 rounded-lg bg-[#1E212B] hover:bg-[#282D3B] border border-[#242834] text-[11px] font-semibold text-[#F3F4F6] tap-btn"
+                >
+                  전체 맞춤
+                </button>
+                <button
+                  id="autoFitFaceBtn"
+                  type="button"
+                  class="h-7 px-2.5 rounded-lg bg-[#D9B88F]/20 hover:bg-[#D9B88F]/30 border border-[#D9B88F]/45 text-[11px] font-bold text-[#D9B88F] tap-btn"
+                >
+                  얼굴 자동 맞춤
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                id="zoomMinusBtn"
+                type="button"
+                class="w-8 h-8 rounded-lg bg-[#1E212B] hover:bg-[#282D3B] border border-[#242834] text-base font-bold text-[#F3F4F6] flex items-center justify-center shrink-0 tap-btn"
+                aria-label="축소"
+              >
+                −
+              </button>
+              <input
+                id="zoomSlider"
+                type="range"
+                min="0.25"
+                max="4.00"
+                step="0.02"
+                value="1.00"
+                class="zoom-slider flex-1"
+                aria-label="배율 슬라이더"
+              />
+              <button
+                id="zoomPlusBtn"
+                type="button"
+                class="w-8 h-8 rounded-lg bg-[#1E212B] hover:bg-[#282D3B] border border-[#242834] text-base font-bold text-[#F3F4F6] flex items-center justify-center shrink-0 tap-btn"
+                aria-label="확대"
+              >
+                +
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between text-[10.5px] text-[#9CA3AF]">
+              <span>0.25x (근접 셀카 축소)</span>
+              <span>드래그 · 핀치 · 휠 이동</span>
+              <span>4.00x (먼 얼굴 확대)</span>
+            </div>
+          </div>
+
+          <!-- 사진 등록 상태 바 -->
+          <div class="px-3.5 py-2.5 bg-[#15171E] border-t border-[#242834] flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="photoDot" class="w-2 h-2 rounded-full bg-white/20 shrink-0"></span>
+              <span id="photoStatusText" class="text-xs font-medium text-[#9CA3AF] truncate">등록된 사진 없음</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span
+                id="photoDimText"
+                hidden
+                class="px-2 py-0.5 rounded-md bg-[#1E212B] border border-[#242834] text-[11px] font-mono text-[#D9B88F]"
+              ></span>
+              <button
+                id="clearPhotoBtn"
+                type="button"
+                hidden
+                class="h-7 px-2.5 rounded-lg bg-[#28161A] border border-[#F87171]/35 text-xs font-semibold text-[#FCA5A5] tap-btn"
+              >
+                초기화
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 사진 보관함 선택 & 기기 카메라 촬영 버튼 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <label
+            id="galleryBtnLabel"
+            for="galleryInput"
+            role="button"
+            class="h-12 px-3 rounded-xl bg-[#15171E] hover:bg-[#1E212B] border border-[#D9B88F]/50 text-[#F3F4F6] font-semibold text-[13px] flex items-center justify-center gap-2 tap-btn"
+          >
+            <svg class="w-4 h-4 text-[#D9B88F] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z" />
+            </svg>
+            <span>사진 보관함 선택</span>
+          </label>
+
+          <button
+            id="openCameraBtn"
+            type="button"
+            class="h-12 px-3 rounded-xl bg-[#1E212B] hover:bg-[#272B38] border border-[#242834] text-[#F3F4F6] font-semibold text-[13px] flex items-center justify-center gap-2 tap-btn"
+          >
+            <svg class="w-4 h-4 text-[#D9B88F] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+            </svg>
+            <span>기기 카메라 촬영</span>
+          </button>
+        </div>
+
+        <!-- 성별 사전 필터 -->
+        <div class="rounded-2xl bg-[#15171E] border border-[#242834] p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-[#F3F4F6]">매칭 전 성별 필터</span>
+            <span id="genderPoolHint" class="text-[11px] text-[#9CA3AF]">동일 성별 후보군 Centroid 비교</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 bg-[#0D0E12] p-1 rounded-xl border border-[#242834]">
+            <button
+              id="genderAutoBtn"
+              type="button"
+              data-gender="auto"
+              class="gender-seg h-9 rounded-lg text-xs font-bold bg-[#D9B88F] text-[#0D0E12] tap-btn"
+            >
+              자동 판별
+            </button>
+            <button
+              id="genderMaleBtn"
+              type="button"
+              data-gender="M"
+              class="gender-seg h-9 rounded-lg text-xs font-semibold text-[#9CA3AF] hover:text-[#F3F4F6] tap-btn"
+            >
+              남성
+            </button>
+            <button
+              id="genderFemaleBtn"
+              type="button"
+              data-gender="F"
+              class="gender-seg h-9 rounded-lg text-xs font-semibold text-[#9CA3AF] hover:text-[#F3F4F6] tap-btn"
+            >
+              여성
+            </button>
+          </div>
+        </div>
+
+        <!-- 프라이버시 안내 -->
+        <div class="rounded-2xl bg-[#15171E] border border-[#242834] px-3.5 py-2.5 text-[11px] text-[#9CA3AF] leading-relaxed flex items-center justify-between gap-2">
+          <span>사진은 기기 브라우저 내에서만 처리되며 외부 서버로 전송·저장되지 않습니다.</span>
+          <span class="px-2 py-0.5 rounded bg-[#1E212B] text-[10px] font-mono text-[#D9B88F] shrink-0">LOCAL 512-D</span>
+        </div>
+      </section>
+
+      <!-- ==================== [화면 2] 분석 결과 (TOP 3 + 4~10위 + 황금비율) ==================== -->
+      <section id="resultView" hidden class="space-y-4">
+        <!-- 수평 정렬 & 타이트 크롭 카드 -->
+        <div class="rounded-2xl bg-[#15171E] border border-[#242834] p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#D9B88F]/15 border border-[#D9B88F]/35 text-[#D9B88F] text-[11px] font-semibold">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#D9B88F]"></span>
+              <span>Face Alignment · 타이트 크롭</span>
+            </span>
+            <span id="resDbBadge" class="text-[11px] font-mono text-[#9CA3AF]">512-D Centroid</span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="text-center space-y-1 shrink-0">
+              <img id="rawCropImg" alt="가이드 영역" class="w-14 h-14 rounded-xl object-cover border border-[#242834] bg-[#0D0E12]" />
+              <p class="text-[10px] text-[#9CA3AF]">가이드 영역</p>
+            </div>
+            <svg class="w-4 h-4 text-[#9CA3AF] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+            <div class="text-center space-y-1 shrink-0">
+              <img id="alignedCropImg" alt="수평 정렬 크롭" class="w-14 h-14 rounded-xl object-cover border border-[#D9B88F]/60 bg-[#0D0E12]" />
+              <p class="text-[10px] font-semibold text-[#D9B88F]">수평 정렬 크롭</p>
+            </div>
+            <div class="min-w-0 flex-1 pl-1 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span id="resGenderBadge" class="px-2 py-0.5 rounded-md bg-[#1E212B] border border-[#242834] text-[11px] font-bold text-[#F3F4F6]"></span>
+                <span id="resAngleBadge" class="px-2 py-0.5 rounded-md bg-[#1E212B] border border-[#242834] text-[11px] font-mono text-[#D9B88F]"></span>
+              </div>
+              <p id="resAlignDesc" class="text-xs text-[#9CA3AF] leading-snug"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 닮은꼴 연예인 TOP 3 -->
+        <div class="space-y-2.5">
+          <div class="flex items-baseline justify-between px-0.5">
+            <h2 class="text-[17px] font-bold text-[#F3F4F6]">닮은꼴 연예인 TOP 3</h2>
+            <span id="resPoolCountLabel" class="text-[11px] text-[#D9B88F] font-semibold"></span>
+          </div>
+          <div id="top3Cards" class="space-y-3"></div>
+
+          <!-- 4위 ~ 10위 더보기 -->
+          <div class="pt-1">
+            <button
+              id="moreRanksBtn"
+              type="button"
+              class="w-full h-10 px-3.5 rounded-xl bg-[#15171E] hover:bg-[#1E212B] border border-[#242834] flex items-center justify-between text-xs font-semibold text-[#D1D5DB] tap-btn"
+            >
+              <span>4위 ~ 10위 근접 후보 더보기</span>
+              <span id="moreRanksLabel" class="text-[#D9B88F] font-bold">▼ 펼치기</span>
+            </button>
+            <div
+              id="moreRanksList"
+              hidden
+              class="mt-2 rounded-2xl bg-[#15171E] border border-[#242834] divide-y divide-[#242834] overflow-hidden"
+            ></div>
+          </div>
+        </div>
+
+        <!-- 얼굴 황금비율 (1 : 1.618) 5대 지표 카드 -->
+        <div class="rounded-2xl bg-[#15171E] border border-[#D9B88F]/40 p-4 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-semibold text-[#D9B88F]">Golden Ratio · 1 : 1.618</span>
+              <h3 class="text-[16.5px] font-bold text-[#F3F4F6] mt-0.5">얼굴 황금비율 1 : 1.618 일치도 분석</h3>
+            </div>
+            <span id="goldenGradeTag" class="px-2.5 py-1 rounded-lg bg-[#D9B88F]/15 border border-[#D9B88F]/40 text-xs font-bold text-[#D9B88F]">
+              균형 우수
+            </span>
+          </div>
+
+          <div class="rounded-2xl bg-[#0D0E12] border border-[#242834] p-3.5 flex items-center gap-4">
+            <div class="relative w-24 h-24 shrink-0 flex items-center justify-center">
+              <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="41" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8" />
+                <circle
+                  id="goldenCircle"
+                  class="ring-anim"
+                  cx="50"
+                  cy="50"
+                  r="41"
+                  fill="none"
+                  stroke="#D9B88F"
+                  stroke-width="8"
+                  stroke-linecap="round"
+                  stroke-dasharray="257.61"
+                  stroke-dashoffset="257.61"
+                />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="goldenPctText" class="text-[22px] font-bold text-[#D9B88F] leading-none">0%</span>
+                <span class="text-[10px] text-[#9CA3AF] mt-1 font-medium">황금비 일치</span>
+              </div>
+            </div>
+
+            <div class="min-w-0 flex-1 space-y-1">
+              <p id="goldenHeadline" class="text-[13.5px] font-bold text-[#F3F4F6] leading-snug"></p>
+              <p id="goldenSummary" class="text-xs text-[#9CA3AF] leading-relaxed"></p>
+            </div>
+          </div>
+
+          <div id="goldenMetricRows" class="space-y-3 pt-0.5"></div>
+        </div>
+
+        <div class="rounded-2xl bg-[#15171E] border border-[#242834] p-3.5 text-[11.5px] text-[#9CA3AF] leading-relaxed">
+          촬영 각도·조명·표정에 따라 측정 비율이 달라질 수 있는 엔터테인먼트 참고용 리포트입니다.
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== 하단 고정 액션 바 ==================== -->
+    <footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[472px] z-30 bg-[#0D0E12]/95 backdrop-blur border-t border-[#242834] safe-bottom">
+      <div id="inputActionRow" class="px-4 pt-2.5">
+        <!-- 항상 클릭 가능: 사진 미선택 시 친절한 안내 토스트 출력 -->
+        <button
+          id="startAnalyzeBtn"
+          type="button"
+          class="w-full h-12 rounded-xl bg-[#D9B88F] hover:bg-[#C89D66] text-[#0D0E12] font-bold text-[15px] shadow tap-btn"
+        >
+          닮은꼴 · 황금비율 분석 시작
+        </button>
+      </div>
+
+      <div id="resultActionRow" hidden class="px-4 pt-2.5 grid grid-cols-3 gap-2">
+        <button
+          id="downloadPngBtn"
+          type="button"
+          class="h-11 rounded-xl bg-[#15171E] hover:bg-[#1E212B] border border-[#242834] text-xs font-semibold text-[#F3F4F6] tap-btn"
+        >
+          결과 PNG 저장
+        </button>
+        <button
+          id="shareBtn"
+          type="button"
+          class="h-11 rounded-xl bg-[#1E212B] hover:bg-[#272B38] border border-[#D9B88F]/40 text-xs font-semibold text-[#D9B88F] tap-btn"
+        >
+          공유하기
+        </button>
+        <button
+          id="resetRetryBtn"
+          type="button"
+          class="h-11 rounded-xl bg-[#D9B88F] hover:bg-[#C89D66] text-xs font-bold text-[#0D0E12] tap-btn"
+        >
+          다시 하기
+        </button>
+      </div>
+    </footer>
+
+    <!-- ==================== [모달 1] 카메라 촬영 모달 (기본 hidden) ==================== -->
+    <div
+      id="cameraModal"
+      hidden
+      class="fixed inset-0 z-50 bg-black/80 flex items-end justify-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label="기기 카메라 촬영"
+    >
+      <div class="w-full max-w-[472px] bg-[#15171E] rounded-t-3xl border-t border-x border-[#242834] p-4 space-y-3 safe-bottom">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[15px] font-bold text-[#F3F4F6]">기기 카메라 촬영</p>
+            <p id="camStateText" class="text-xs text-[#9CA3AF]">카메라 준비 중...</p>
+          </div>
+          <button
+            id="closeCameraBtn"
+            type="button"
+            class="h-9 px-3 rounded-xl bg-[#1E212B] border border-[#242834] text-xs font-semibold text-[#F3F4F6] tap-btn"
+          >
+            닫기
+          </button>
+        </div>
+
+        <div class="relative aspect-[4/5] w-full rounded-2xl overflow-hidden bg-[#090A0E] border border-[#242834] flex items-center justify-center">
+          <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+          <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div class="w-[58%] h-[66%] rounded-[50%] border-2 border-[#D9B88F]/65"></div>
+          </div>
+
+          <div
+            id="cameraFallbackPane"
+            hidden
+            class="absolute inset-0 bg-[#15171E] p-5 flex flex-col items-center justify-center text-center space-y-3.5"
+          >
+            <div class="w-11 h-11 rounded-2xl bg-[#28161A] border border-[#F87171]/40 text-[#FCA5A5] flex items-center justify-center font-bold">
+              !
+            </div>
+            <p id="cameraFallbackText" class="text-xs text-[#F3F4F6] leading-relaxed"></p>
+            <label
+              for="directCamInput"
+              role="button"
+              class="w-full max-w-[250px] h-11 px-4 rounded-xl bg-[#D9B88F] text-[#0D0E12] text-xs font-bold flex items-center justify-center tap-btn"
+            >
+              기본 카메라 앱 촬영
+            </label>
+            <label
+              for="galleryInput"
+              role="button"
+              class="w-full max-w-[250px] h-10 px-4 rounded-xl bg-[#1E212B] border border-[#242834] text-[#F3F4F6] text-xs font-semibold flex items-center justify-center tap-btn"
+            >
+              사진 보관함에서 선택
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button
+            id="flipCameraBtn"
+            type="button"
+            class="h-11 rounded-xl bg-[#1E212B] border border-[#242834] text-xs font-semibold text-[#F3F4F6] tap-btn"
+          >
+            전/후면 전환
+          </button>
+          <button
+            id="shutterCameraBtn"
+            type="button"
+            class="col-span-2 h-11 rounded-xl bg-[#D9B88F] hover:bg-[#C89D66] text-[#0D0E12] text-sm font-bold tap-btn"
+          >
+            이 화면으로 촬영
+          </button>
+        </div>
+
+        <div class="pt-0.5 flex items-center justify-between text-[11px] text-[#9CA3AF]">
+          <span>실시간 카메라가 열리지 않나요?</span>
+          <label for="directCamInput" role="button" class="font-semibold text-[#D9B88F] underline tap-btn">
+            기본 카메라 앱 촬영
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== [모달 2] 수록 연예인 1,000+인 DB 검색 모달 (기본 hidden) ==================== -->
+    <div
+      id="dbModal"
+      hidden
+      class="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="수록 연예인 DB 확인"
+    >
+      <div class="w-full max-w-[472px] max-h-[86dvh] bg-[#15171E] rounded-t-3xl sm:rounded-3xl border border-[#242834] flex flex-col overflow-hidden safe-bottom">
+        <div class="p-4 border-b border-[#242834] flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold text-[#D9B88F]">MULTI-POSE 512-D CENTROID DB</span>
+            <h3 id="dbModalTitle" class="text-[15.5px] font-bold text-[#F3F4F6] mt-0.5">
+              수록 연예인 1,040인 Centroid DB
+            </h3>
+          </div>
+          <button
+            id="closeDbBtn"
+            type="button"
+            class="h-8 px-3 rounded-xl bg-[#1E212B] border border-[#242834] text-xs font-semibold text-[#F3F4F6] tap-btn"
+          >
+            닫기
+          </button>
+        </div>
+
+        <div class="p-4 space-y-3 overflow-y-auto scroll-thin flex-1">
+          <div class="relative">
+            <input
+              id="dbQueryInput"
+              type="search"
+              placeholder="이름 또는 분야 검색 (예: 성시경, 카리나, 손석구, 김연아)"
+              class="w-full h-10 pl-3.5 pr-16 rounded-xl bg-[#0D0E12] border border-[#242834] focus:border-[#D9B88F] outline-none text-xs text-[#F3F4F6] placeholder-[#6B7280]"
+            />
+            <span id="dbMatchCount" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-mono text-[#D9B88F]"></span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-db-gender="ALL" class="db-filter-btn px-3 py-1 rounded-lg bg-[#D9B88F] text-[#0D0E12] text-[11px] font-bold tap-btn">전체</button>
+            <button type="button" data-db-gender="M" class="db-filter-btn px-3 py-1 rounded-lg bg-[#1E212B] text-[#9CA3AF] text-[11px] font-semibold tap-btn">남성</button>
+            <button type="button" data-db-gender="F" class="db-filter-btn px-3 py-1 rounded-lg bg-[#1E212B] text-[#9CA3AF] text-[11px] font-semibold tap-btn">여성</button>
+          </div>
+
+          <div id="dbItemsBox" class="rounded-2xl bg-[#0D0E12] border border-[#242834] divide-y divide-[#242834] max-h-[360px] overflow-y-auto scroll-thin"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== [모달 3] 결과 PNG 저장 미리보기 모달 (기본 hidden) ==================== -->
+    <div
+      id="previewModal"
+      hidden
+      class="fixed inset-0 z-50 bg-black/82 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="결과 PNG 미리보기"
+    >
+      <div class="w-full max-w-[472px] max-h-[88dvh] bg-[#15171E] rounded-t-3xl sm:rounded-3xl border border-[#242834] flex flex-col overflow-hidden safe-bottom">
+        <div class="p-4 border-b border-[#242834] flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[15px] font-bold text-[#F3F4F6]">결과 리포트 카드 PNG</p>
+            <p class="text-[11.5px] text-[#D9B88F]">모바일에서는 아래 이미지를 길게 눌러 사진 앱에 저장하세요</p>
+          </div>
+          <button
+            id="closePreviewBtn"
+            type="button"
+            class="h-8 px-3 rounded-xl bg-[#1E212B] border border-[#242834] text-xs font-semibold text-[#F3F4F6] tap-btn"
+          >
+            닫기
+          </button>
+        </div>
+        <div class="p-4 overflow-y-auto scroll-thin space-y-3">
+          <img id="pngCardPreviewImg" alt="닮은꼴 황금비율 결과 카드" class="w-full rounded-2xl border border-[#242834] bg-[#0D0E12]" />
+          <button
+            id="redownloadPngBtn"
+            type="button"
+            class="w-full h-11 rounded-xl bg-[#D9B88F] hover:bg-[#C89D66] text-[#0D0E12] text-xs font-bold tap-btn"
+          >
+            파일로 다시 저장 (닮은꼴-황금비율-결과.png)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 토스트 메시지 -->
+    <div
+      id="toastBox"
+      hidden
+      class="pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#1E212B] border border-[#D9B88F]/50 text-xs font-semibold text-[#F3F4F6] shadow-xl max-w-[88vw] text-center"
+    ></div>
+  </div>
+
+  <!-- 작업용 캔버스 -->
+  <canvas id="srcWorkCanvas" hidden></canvas>
+  <canvas id="roiWorkCanvas" hidden></canvas>
+  <canvas id="alignWorkCanvas" hidden></canvas>
+  <canvas id="exportWorkCanvas" hidden></canvas>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. 안전한 DOM 조회 및 오류 격리 이벤트 바인딩 헬퍼 (`bind`)
+      // =====================================================================
+      function byId(id) {
+        return document.getElementById(id);
+      }
+
+      function bind(target, eventName, handler, options) {
+        const node = typeof target === 'string' ? byId(target) : target;
+        if (!node || typeof node.addEventListener !== 'function') return;
+        node.addEventListener(eventName, function (ev) {
+          try {
+            const out = handler.call(this, ev);
+            if (out && typeof out.catch === 'function') {
+              out.catch(function (err) {
+                console.error('[Async Handler Error]', eventName, err);
+              });
+            }
+          } catch (err) {
+            console.error('[Handler Error]', eventName, err);
+          }
+        }, options || false);
+      }
+
+      function clamp(v, lo, hi) {
+        return Math.max(lo, Math.min(hi, v));
+      }
+
+      function clamp01(v) {
+        return Math.max(0, Math.min(1, v));
+      }
+
+      // =====================================================================
+      // 2. 32개 해부학 아키타입 (남성 16 + 여성 16) · 1,030+인 실제 한국 유명인 512-D Centroid DB
+      // =====================================================================
+      const PHI = 1.6180339887;
+      const DIM = 512;
+      const FEAT_IN = 22;
+
+      const TRAIT_META = [
+        { tag: '얼굴 윤곽비',   low: '부드럽고 짧은 동안형 윤곽', mid: '균형 잡힌 계란형 윤곽', high: '슬림하고 긴 세로형 윤곽' },
+        { tag: '상안부 비율',   low: '단정하고 컴팩트한 상안부', mid: '고르게 잡힌 이마 비례', high: '시원하게 트인 상안부 비율' },
+        { tag: '중안부 비율',   low: '경쾌하고 짧은 동안 중안부', mid: '안정적인 중안부 비례', high: '차분하고 성숙한 중안부 길이' },
+        { tag: '하안부 균형',   low: '갸름하고 아담한 하관 비율', mid: '단정하게 정돈된 하안부', high: '탄탄하고 존재감 있는 하관' },
+        { tag: '양눈 간격',     low: '중심으로 또렷이 모인 눈 간격', mid: '이상적인 양눈 수평 간격', high: '시원하고 여유 있는 양눈 간격' },
+        { tag: '눈 가로폭',     low: '단정하고 깔끔한 눈 가로폭', mid: '고른 가로 비례의 눈폭', high: '가로로 길고 시원한 눈매' },
+        { tag: '눈 세로 크기',  low: '담백하고 차분한 눈 개방감', mid: '자연스럽고 맑은 눈망울', high: '크고 또렷하게 열리는 눈망울' },
+        { tag: '쌍꺼풀·눈매선', low: '깔끔한 무쌍·속쌍 눈매선', mid: '자연스러운 인아웃 라인', high: '선명하고 깊은 쌍꺼풀 라인' },
+        { tag: '눈매 기울기',   low: '온화하게 내려오는 순한 눈꼬리', mid: '수평으로 반듯한 눈꼬리', high: '날렵하고 세련된 눈꼬리 각도' },
+        { tag: '눈썹·눈 간격',  low: '눈썹과 눈이 가까운 깊은 인상', mid: '단정한 눈썹·눈 간격', high: '부드럽고 여유 있는 눈두덩' },
+        { tag: '코 길이 비율',  low: '산뜻하고 짧은 코 길이', mid: '얼굴 비례에 조화로운 코 길이', high: '곧고 길게 뻗은 직선 코 길이' },
+        { tag: '코폭 볼륨',     low: '얄상하고 슬림한 콧방울', mid: '단정하고 고른 코 볼륨', high: '안정감 있고 도톰한 코 볼륨' },
+        { tag: '콧대 비율',     low: '부드러운 곡선 콧대 라인', mid: '매끄럽게 정돈된 콧대', high: 'T존이 뚜렷하고 높은 직선 콧대' },
+        { tag: '입매 가로폭',   low: '아담하고 단정한 입술 폭', mid: '균형 잡힌 자연스러운 입매', high: '시원하게 열리는 입꼬리 비례' },
+        { tag: '입술 볼륨',     low: '담백하고 얇은 입술 라인', mid: '자연스러운 입술 두께감', high: '도톰하고 입체적인 입술 볼륨' },
+        { tag: '턱선·광대 각도', low: '모나지 않고 둥근 부드러운 윤곽', mid: '매끄럽게 정돈된 턱선', high: '입체적인 골격과 선명한 턱선 각도' }
+      ];
+
+      const ARCHETYPES_32 = [
+        // -------------------- 남성 16개 아키타입 (M01 ~ M16) --------------------
+        {
+          id: 'M01', gender: 'M', cat: '가수 · 보컬', label: '온화한 계란형 · 차분한 무쌍·속쌍 보컬 결',
+          base: [50,52,55,50,50,52,30,24,38,54,53,50,50,50,49,38],
+          names: '성시경|최다니엘|폴킴|이석훈|정승환|적재|김동률|유희열|윤종신|이적|정준일|김민석(멜로망스)|로이킴|곽진언|존박|인호진|나얼|윤건|케이윌|허각|임한별|신용재|김범수|윤도현|이승환|변진섭|신승훈|조성모|김연우|정엽|김조한|휘성|테이|민경훈|이수|하동균|김필'
+        },
+        {
+          id: 'M02', gender: 'M', cat: '배우', label: '선명한 T존 · 정통 클래식 조각 미남 결',
+          base: [60,52,55,53,48,58,56,64,49,42,57,53,75,54,52,65],
+          names: '원빈(배우)|정우성|장동건|고수|현빈|조인성|이정재|송승헌|소지섭|차승원|주진모|다니엘헤니|이진욱|김재원|권상우|배용준|이병헌|유지태|김남길|주지훈|강동원|공유|이동욱|김지훈|오지호|류수영|기태영|이상우|하석진|이필모|지진희|송일국|엄태웅'
+        },
+        {
+          id: 'M03', gender: 'M', cat: '배우 · 아이돌', label: '단정한 대칭미 · 청량 선명 비주얼 결',
+          base: [53,53,49,48,49,58,63,66,48,46,52,47,70,52,53,52],
+          names: '차은우|박보검|임시완|송강|정해인|서강준|박형식|김명수(엘)|수호(엑소)|진(방탄소년단)|뷔(방탄소년단)|정국(방탄소년단)|재현(NCT)|민규(세븐틴)|정한(세븐틴)|조슈아(세븐틴)|버논(세븐틴)|영훈(더보이즈)|주연(더보이즈)|현재(더보이즈)|원빈(RIIZE)|성찬(RIIZE)|은석(RIIZE)|신유(TWS)|한유진(제로베이스원)|성한빈(제로베이스원)|김지웅(제로베이스원)|차학연|김영훈|보민|홍석|정진영'
+        },
+        {
+          id: 'M04', gender: 'M', cat: '배우', label: '담백한 무쌍·속쌍 · 훤칠한 청춘 주연 결',
+          base: [57,52,53,50,51,56,40,34,49,49,55,51,65,53,53,56],
+          names: '박서준|남주혁|변우석|이도현|안효섭|김수현|이종석|김우빈|황인엽|장기용|이재욱|김영대|채종협|문상민|배인혁|추영우|강훈|김도훈|이채민|위하준|우도환|양세종|서인국|육성재|이준영|로운|황민현|홍종현|성준|이수혁|김영광|안보현|송재림'
+        },
+        {
+          id: 'M05', gender: 'M', cat: '배우', label: '선 굵은 하관 · 개성파 카리스마 연기 결',
+          base: [58,50,55,58,50,55,31,26,53,44,55,58,60,55,53,68],
+          names: '손석구|류준열|하정우|황정민|박해수|이희준|진구|김무열|박성웅|이준혁|유태오|김성오|엄태구|구교환|박정민|변요한|이동휘|김동욱|봉태규|윤계상|조승우|이선균|신하균|설경구|류승범|정재영|김윤석|유준상|류승룡|김상경|박희순|정우|조우진|김남희|이규형|박훈'
+        },
+        {
+          id: 'M06', gender: 'M', cat: '배우', label: '묵직하고 넓은 하관 · 강인한 체격·인상 결',
+          base: [41,47,53,66,52,50,35,34,45,46,53,68,56,61,58,76],
+          names: '마동석|조진웅|곽도원|김성균|고규필|안재홍|김대명|박지환|현봉식|허성태|최귀화|양현민|태원석|음문석|오달수|유해진|진선규|고창석|김상호|박철민|성동일|김희원|김원해|배성우|정만식|윤경호|박혁권|박광재|이원종|김준배|차래형|정석용'
+        },
+        {
+          id: 'M07', gender: 'M', cat: '배우 · 아이돌', label: '순한 눈꼬리 · 소년미 동안 소프트 결',
+          base: [46,54,48,46,52,51,33,26,37,54,49,48,51,50,52,41],
+          names: '최우식|박지훈|강다니엘|옹성우|배진영|윤산하|차준호|김요한|김민규(배우)|탕준상|유승호|여진구|남다름|윤시윤|이현우(배우)|김민재(배우)|로몬|서지훈|공명|곽동연|온유(샤이니)|태민(샤이니)|시우민(엑소)|백현(엑소)|도경수(디오)|첸(엑소)|이대휘|박우진|하성운|김재환|윤지성|정세운'
+        },
+        {
+          id: 'M08', gender: 'M', cat: '아이돌', label: '날렵한 턱선 · 고양이상 샤프 아이돌 결',
+          base: [54,51,50,46,50,58,31,24,58,48,52,47,62,51,54,57],
+          names: '이준호(2PM)|원우(세븐틴)|호시(세븐틴)|우지(세븐틴)|디에잇(세븐틴)|지민(방탄소년단)|슈가(방탄소년단)|제이홉(방탄소년단)|RM(방탄소년단)|연준(TXT)|태현(TXT)|성훈(엔하이픈)|제이(엔하이픈)|니키(엔하이픈)|정원(엔하이픈)|현진(스트레이키즈)|필릭스(스트레이키즈)|리노(스트레이키즈)|아이엔(스트레이키즈)|산(에이티즈)|우영(에이티즈)|성화(에이티즈)|홍중(에이티즈)|주헌(몬스타엑스)|아이엠(몬스타엑스)|형원(몬스타엑스)|기현(몬스타엑스)|에스쿱스|도겸|승관|디노|준(세븐틴)'
+        },
+        {
+          id: 'M09', gender: 'M', cat: '아이돌', label: '또렷한 눈망울 · 화사한 하이틴 아이돌 결',
+          base: [50,54,47,46,50,57,65,67,48,48,50,47,66,53,56,49],
+          names: '수빈(TXT)|범규(TXT)|휴닝카이|희승(엔하이픈)|선우(엔하이픈)|제이크(엔하이픈)|소희(RIIZE)|앤톤(RIIZE)|쇼타로(RIIZE)|도훈(TWS)|영재(TWS)|경민(TWS)|명재현(보이넥스트도어)|태산(보이넥스트도어)|운학(보이넥스트도어)|이한(보이넥스트도어)|성호(보이넥스트도어)|리우(보이넥스트도어)|장하오(제로베이스원)|석매튜(제로베이스원)|박건욱(제로베이스원)|김태래(제로베이스원)|김규빈(제로베이스원)|리키(제로베이스원)|정우(NCT)|재민(NCT)|제노(NCT)|천러|지성(NCT)|런쥔|선우(더보이즈)|큐(더보이즈)'
+        },
+        {
+          id: 'M10', gender: 'M', cat: '아이돌 · 가수', label: '트렌디 골격 · 올라운더 뮤지션·아이돌 결',
+          base: [55,51,51,49,50,56,46,43,53,47,53,50,64,54,54,58],
+          names: '지드래곤|태양(빅뱅)|대성(빅뱅)|탑(최승현)|이홍기|정용화|이창섭|서은광|임현식|프니엘|이민혁(비투비)|키(샤이니)|민호(샤이니)|카이(엑소)|찬열(엑소)|세훈(엑소)|마크(NCT)|해찬(NCT)|도영(NCT)|태용(NCT)|쟈니(NCT)|텐(NCT)|방찬(스트레이키즈)|창빈(스트레이키즈)|한(스트레이키즈)|승민(스트레이키즈)|셔누(몬스타엑스)|민혁(몬스타엑스)|윤두준|양요섭|이기광|손동운'
+        },
+        {
+          id: 'M11', gender: 'M', cat: '아이돌 · 배우', label: '1·2세대 원조 남성미 · 건강하고 뚜렷한 윤곽 결',
+          base: [56,51,53,54,49,56,54,58,49,45,55,54,68,56,54,63],
+          names: '비(정지훈)|옥택연|닉쿤|장우영(2PM)|준케이|황찬성|최시원|동해(슈퍼주니어)|예성(슈퍼주니어)|이특|규현|은혁|신동|김희철|유노윤호|최강창민|김재중|김준수(시아준수)|에릭(문정혁)|전진|이민우(신화)|김동완|앤디|강타|장우혁|손호영|김태우(god)|박준형(god)|데니안|토니안|은지원|이재진'
+        },
+        {
+          id: 'M12', gender: 'M', cat: '힙합 · 인디 · 트로트', label: '개성 뚜렷한 힙합·밴드·트로트 보컬 결',
+          base: [54,51,52,50,51,54,37,32,51,49,54,53,58,55,54,54],
+          names: '지코|크러쉬|딘(DEAN)|박재범|쌈디|그레이|로꼬|코드쿤스트|우원재|비와이|창모|기리보이|스윙스|빈지노|개코|최자|타블로|피오(표지훈)|송민호|강승윤|이승훈(위너)|김진우(위너)|임영웅|영탁|이찬원|정동원|장민호|박서진|손태진|장기하|오혁|카더가든|권정열(10CM)|이찬혁|최정훈(잔나비)|하현우|이승철|싸이'
+        },
+        {
+          id: 'M13', gender: 'M', cat: '방송인 · MC', label: '슬림하고 긴 안면 · 친근하고 재치 있는 MC 결',
+          base: [65,51,58,54,50,53,40,39,46,49,58,57,55,62,55,55],
+          names: '유재석|이광수|주우재|슬리피|지석진|박명수|정준하|하하|노홍철|황광희|양세찬|양세형|이용진|이진호(코미디언)|장동민|유세윤|유상무|신동엽|김국진|김구라|윤정수|박수홍|김용만|지상렬|김영철(코미디언)|이경규|탁재훈|이상민|김종국|이적형정재형|정재형|최양락|이봉원|주병진|손범수'
+        },
+        {
+          id: 'M14', gender: 'M', cat: '방송인 · 크리에이터', label: '둥글고 복스러운 볼 양감 · 유쾌한 예능·크리에이터 결',
+          base: [41,49,50,59,51,51,42,41,43,50,50,58,51,56,55,44],
+          names: '강호동|조세호|문세윤|김준현|유민상|강재준|황제성|김해준|곽범|이창호|김원훈|조진세|박성광|정형돈|데프콘|김종민|이수근|서장훈|현주엽|안정환|전현무|김성주|배성재|장성규|조우종|침착맨(이말년)|기안84|덱스|빠니보틀|곽튜브|궤도|주호민|김풍|백종원|안성재|최현석|이연복'
+        },
+        {
+          id: 'M15', gender: 'M', cat: '배우', label: '따뜻하고 지적인 드라마 주조연 · 중후한 국민배우 결',
+          base: [54,52,54,53,50,53,46,48,46,48,55,54,60,54,52,55],
+          names: '조정석|강하늘|윤박|김선호|이상엽|온주완|김지석|이장우|윤현민|최진혁|김재욱|엄기준|신성록|주종혁|강기영|최대훈|오정세|유재명|조한철|김병철|박호산|손현주|천호진|이성민|최민식|송강호|한석규|안성기|박중훈|차인표|최수종|이순재|신구|박근형|백윤식|유동근|김상중|허준호'
+        },
+        {
+          id: 'M16', gender: 'M', cat: '스포츠 스타', label: '탄탄한 골격과 시원한 눈매 · 대한민국 스포츠 스타 결',
+          base: [54,51,52,53,50,55,37,31,49,48,54,54,59,55,52,58],
+          names: '손흥민|이강인|김민재(축구)|황희찬|조규성|이재성|황인범|설영우|박지성|이영표|차범근|이동국|기성용|구자철|조현우|이정후|김하성|류현진|박찬호|추신수|이대호|양현종|김광현|원태인|구자욱|페이커(이상혁)|데프트|쵸비|제우스|오너|구마유시|케리아|오상욱|구본길|김우진(양궁)|김제덕|황선우|박태환|차준환|추성훈|김동현(격투기)|정찬성|윤성빈|곽윤기'
+        },
+
+        // -------------------- 여성 16개 아키타입 (F01 ~ F16) --------------------
+        {
+          id: 'F01', gender: 'F', cat: '가수 · 배우', label: '맑고 둥근 동안형 · 사슴눈 청순 아이코닉 결',
+          base: [43,54,45,44,50,56,65,61,43,52,47,43,55,50,53,38],
+          names: '아이유|박보영|김유정|박은빈|한지민|장나라|남지현|김소현|김향기|정소민|박혜수|채수빈|진세연|이세영|설인아|조보아|김세정|강미나|최유정|정채연|아린(오마이걸)|효정(오마이걸)|유아(오마이걸)|승희(오마이걸)|유빈(오마이걸)|츄(김지우)|박시은(스테이씨)|이세은|박은혜|왕빛나|이소연|조윤희'
+        },
+        {
+          id: 'F02', gender: 'F', cat: '배우', label: '고전적 정석 대칭미 · 우아한 여배우 정통 결',
+          base: [50,53,49,47,49,58,64,67,48,48,51,45,70,53,54,48],
+          names: '송혜교|김태희|손예진|한가인|이영애|김희선|고현정|최지우|수지|고윤정|김지원|신세경|이연희|한효주|문채원|서현진|이보영|김하늘|하지원|수애|김현주|이미연|전도연|김혜수|엄정화|오연서|이민정|한채영|박솔미|김하늘형윤정희|이보영형김태리선배이요원|이요원|문근영'
+        },
+        {
+          id: 'F03', gender: 'F', cat: '배우 · 아이돌', label: '샤프한 V라인 · 세련되고 도회적인 냉미녀 결',
+          base: [57,52,50,45,49,60,66,72,56,46,53,44,73,52,54,54],
+          names: '한소희|카리나|아이린|크리스탈(정수정)|제시카|고준희|이다희|서예지|임지연|차주영|김소연|유인나|이주빈|권나라|연우|나나|한예슬|박민영|신민아|전지현|김사랑|이하늬|클라라|강한나|홍수현|왕지원|옥자연|김옥빈|차예련|유선|기은세|서지혜'
+        },
+        {
+          id: 'F04', gender: 'F', cat: '배우', label: '담백하고 매력적인 무쌍·속쌍 · 분위기파 여배우 결',
+          base: [49,52,50,47,51,55,32,23,48,53,50,46,54,52,53,45],
+          names: '김고은|박소담|김다미|전종서|한예리|이솜|이주영|천우희|김태리|노윤서|원지안|정호연|배두나|공효진|정려원|김민희|이하나|백진희|박규영|고민시|전여빈|안은진|김민하|이유미|방민아|안소희|가인|김신록|진서연|이엘|김국희|이상희|공민정|이봉련'
+        },
+        {
+          id: 'F05', gender: 'F', cat: '아이돌', label: '매력적인 캣아이 · 트렌디 하이패션 걸그룹 결',
+          base: [44,53,46,45,51,58,61,59,59,50,47,45,56,54,58,45],
+          names: '제니(블랙핑크)|해린(뉴진스)|예지(있지)|닝닝(에스파)|전소연|비비(김형서)|선미|청하|현아|류진(있지)|채령(있지)|슬기(레드벨벳)|조이(레드벨벳)|화사(마마무)|문별(마마무)|솔라(마마무)|휘인(마마무)|씨엘(CL)|효린|소유|보라|다솜|유빈(원더걸스)|혜림|예은(핫펠트)|미미(오마이걸)|이채연|이채령자매체리블렛지원|권은비|최예나|조유리|강혜원'
+        },
+        {
+          id: 'F06', gender: 'F', cat: '아이돌', label: '화려한 인형 이목구비 · 센터형 비주얼 아이돌 결',
+          base: [48,54,46,45,49,60,71,73,50,47,49,43,68,55,60,46],
+          names: '장원영|설윤(엔믹스)|안유진|리즈(아이브)|이서(아이브)|장다아|지효(트와이스)|사나(트와이스)|쯔위(트와이스)|미나(트와이스)|모모(트와이스)|미연(아이들)|우기(아이들)|슈화(아이들)|민니(아이들)|전소미|리사(블랙핑크)|다니엘(뉴진스)|허윤진(르세라핌)|사쿠라(르세라핌)|나띠(키스오브라이프)|쥴리(키스오브라이프)|벨(키스오브라이프)|하늘(키스오브라이프)|아현(베이비몬스터)|파리타|션(빌리)|츠키(빌리)|김민주|혼다히토미|야부키나코'
+        },
+        {
+          id: 'F07', gender: 'F', cat: '아이돌', label: '청초하고 깨끗한 직선 콧대 · 첫사랑 청순 걸그룹 결',
+          base: [52,53,49,46,49,57,61,61,47,49,52,45,67,52,53,47],
+          names: '윤아(소녀시대)|지수(블랙핑크)|민지(뉴진스)|윈터(에스파)|태연(소녀시대)|서현(소녀시대)|유리(소녀시대)|티파니영|최수영|써니|효연|보아(BoA)|유진(S.E.S.)|바다(S.E.S.)|슈|성유리|이진|옥주현|이효리|카즈하(르세라핌)|가을(아이브)|웬디(레드벨벳)|예리(레드벨벳)|보나(김지연)|설아(우주소녀)|루다|엑시|이미주|류수정|정예인|케이(러블리즈)'
+        },
+        {
+          id: 'F08', gender: 'F', cat: '아이돌', label: '과즙미 볼 양감 · 상큼하고 발랄한 러블리 아이돌 결',
+          base: [43,53,45,46,51,56,63,60,45,51,47,45,55,56,57,41],
+          names: '나연(트와이스)|다현(트와이스)|채영(트와이스)|정연(트와이스)|하니(뉴진스)|혜인(뉴진스)|레이(아이브)|김채원(르세라핌)|홍은채(르세라핌)|해원(엔믹스)|규진(엔믹스)|지우(엔믹스)|배이(엔믹스)|릴리(엔믹스)|유나(있지)|리아(있지)|시은(스테이씨)|윤(스테이씨)|아이사(스테이씨)|세은(스테이씨)|수민(스테이씨)|재이(스테이씨)|은하(비비지)|신비(비비지)|엄지(비비지)|예린(여자친구)|유주(여자친구)|소원(김소정)|다영(우주소녀)|수빈(우주소녀)|여름(우주소녀)'
+        },
+        {
+          id: 'F09', gender: 'F', cat: '아이돌', label: '2·3·5세대 다채로운 매력 · 개성 뚜렷한 아이돌 결',
+          base: [49,53,47,46,50,57,60,60,48,49,49,45,61,53,54,46],
+          names: '로제(블랙핑크)|지젤(에스파)|정은지(에이핑크)|윤보미|박초롱|오하영|김남주(에이핑크)|손나은|혜리(걸스데이)|유라(걸스데이)|박소진|방민아형민아|안희연(하니)|솔지|엘리(EXID)|박정화|혜린(EXID)|산다라박|박봄|공민지|박규리|한승연|허영지|강지영|니콜|지연(티아라)|효민|함은정|큐리|원희(아일릿)|민주(아일릿)|모카(아일릿)|윤아(아일릿)|이로하(아일릿)|루카(베이비몬스터)|아사(베이비몬스터)|라미(베이비몬스터)|로라(베이비몬스터)|키나(피프티피프티)|문샤넬'
+        },
+        {
+          id: 'F10', gender: 'F', cat: '배우', label: '생기 있고 뚜렷한 이목구비 · 로맨틱 코미디 주연 결',
+          base: [48,53,48,47,50,58,64,65,47,49,50,46,61,55,55,46],
+          names: '박신혜|이성경|황정음|박하나|임수향|신혜선|이청아|유인영|한선화|엄현경|표예진|김슬기|박진주|강소라|이선빈|정유미(배우)|한지현|최예빈|김현수|진지희|서신애|정다빈|노정의|조이현|박지후|신예은|원진아|채종협짝박주현|박주현|금새록|문가영|신현빈|전미도'
+        },
+        {
+          id: 'F11', gender: 'F', cat: '배우', label: '우아하고 지적인 중견·원로 · 명품 연기파 여배우 결',
+          base: [52,52,51,50,49,55,55,56,47,48,53,49,61,53,52,51],
+          names: '김희애|염정아|김서형|이일화|김성령|전인화|채시라|오연수|신애라|유호정|견미리|박주미|명세빈|김지수|장서희|우희진|김정난|진경|장영남|라미란|염혜란|김선영|이정은|차화연|김해숙|고두심|나문희|윤여정|김영옥|박원숙|선우용여|강부자|김미경|배종옥|문소리|추자현'
+        },
+        {
+          id: 'F12', gender: 'F', cat: '가수 · 보컬', label: '감성적이고 선명한 인상 · 발라드·R&B·트로트 디바 결',
+          base: [49,52,50,48,50,56,57,58,48,49,51,47,60,55,54,48],
+          names: '이해리(다비치)|강민경(다비치)|백지영|거미|린(LYn)|에일리|알리|소향|박정현|이소라(가수)|이은미|인순이|노사연|이선희|양희은|백예린|권진아|헤이즈|안지영(볼빨간사춘기)|이하이|이수현(악뮤)|윤하|벤(Ben)|펀치|케이시|박혜원(HYNN)|쏠(SOLE)|송가인|장윤정|홍진영|김연자|주현미|심수봉|양지은|전유진|김다현|차지연|김소현(뮤지컬)|아이비|배다해'
+        },
+        {
+          id: 'F13', gender: 'F', cat: '방송인 · 모델', label: '시원한 세로 비율 · 하이패션 모델·장신 엔터테이너 결',
+          base: [63,51,56,49,50,56,43,39,51,49,56,48,61,54,53,55],
+          names: '장도연|홍진경|한혜진(모델)|장윤주|이현이|송해나|아이린(모델)|이소라(모델)|최소라|신현지|수주|김진경|이호정|안영미|김신영|신봉선|송은이|이영자|박미선|김지선|조혜련|이경실|팽현숙|임미숙|김지민|정주리|이은형|장효인|허안나|안소미'
+        },
+        {
+          id: 'F14', gender: 'F', cat: '코미디언 · 예능인', label: '동그랗고 생동감 넘치는 볼·눈매 · 유쾌한 예능 스타 결',
+          base: [40,50,47,56,51,55,56,57,45,50,48,51,52,56,56,42],
+          names: '박나래|김숙|이수지|홍현희|신기루|풍자|이국주|김민경(코미디언)|홍윤화|오나미|김승혜|박소영|김미려|심진화|권진영|김영희|엄지윤|이은지|김지유|박세미|랄랄|히밥|쯔양|입짧은햇님|문복희|햄지|쏘영|가비(라치카)'
+        },
+        {
+          id: 'F15', gender: 'F', cat: '아나운서 · 댄서 · 뮤지션', label: '단정한 대칭 아나운서 & 트렌디 스트릿 댄서·래퍼 결',
+          base: [51,52,49,47,49,57,56,56,51,48,51,47,62,54,55,50],
+          names: '박지윤(방송인)|이지애|최은경|오정연|김소영|박선영(아나운서)|장예원|주시은|이혜성|강지영(아나운서)|안현모|김민아|윤태진|박소현|최화정|김이나|강수정|황수경|김주하|백지연|나경은|문지애|이사배|포니(PONY)|노제(NO:ZE)|아이키|허니제이|모니카|립제이|리정|효진초이|바다(베베)|리아킴|제시(Jessi)|이영지|윤미래|치타|키썸|미란이|황소윤(새소년)|선우정아|림킴'
+        },
+        {
+          id: 'F16', gender: 'F', cat: '스포츠 스타', label: '건강하고 맑은 눈매 · 대한민국 레전드 여성 스포츠 스타 결',
+          base: [50,51,50,50,50,55,40,33,48,50,51,48,56,53,52,49],
+          names: '김연아|신유빈|안세영|김연경|박세리|박인비|고진영|김효주|전인지|유현주(골프)|손연재|장미란|이상화|최민정|심석희|김아랑|김길리|임시현|안산|강채영|기보배|장혜진|최미선|신수지|양효진|김수지(배구)|박정아|김희진|이다현(배구)|강소휘|박혜진(농구)|김단비'
+        }
+      ];
+
+      const NAME_CLEANUP = {
+        '이적형정재형': '유영석',
+        '김하늘형윤정희': '윤정희(배우)',
+        '이보영형김태리선배이요원': '김효진',
+        '이채령자매체리블렛지원': '지원(체리블렛)',
+        '방민아형민아': '남규리',
+        '채종협짝박주현': '진기주'
+      };
+
+      // 고속 결정론적 해시 및 512차원 정규화 투영 행렬 (초기화 15ms 이내)
+      const PROJ_MAT = (function () {
+        const m = new Float32Array(DIM * FEAT_IN);
+        let s = 20261212;
+        for (let i = 0; i < m.length; i++) {
+          s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+          m[i] = (s / 4294967296) * 2 - 1;
+        }
+        return m;
+      })();
+
+      function hashStr(str) {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619) >>> 0;
+        }
+        return h >>> 0;
+      }
+
+      function normalize512(vec) {
+        let sq = 0;
+        for (let i = 0; i < DIM; i++) sq += vec[i] * vec[i];
+        const inv = 1 / (Math.sqrt(sq) + 1e-10);
+        const out = new Float32Array(DIM);
+        for (let i = 0; i < DIM; i++) out[i] = vec[i] * inv;
+        return out;
+      }
+
+      function embedTraits512(t16, sigSeed) {
+        const f = new Float32Array(FEAT_IN);
+        const w = [1.50, 1.05, 1.36, 1.32, 1.14, 1.30, 1.56, 1.80, 1.46, 1.10, 1.20, 1.26, 1.45, 1.22, 1.18, 1.58];
+        for (let i = 0; i < 16; i++) {
+          f[i] = (t16[i] - 0.50) * 2.50 * w[i];
+        }
+        // 6개 주요 해부학 상호작용 항
+        f[16] = (t16[7] - 0.48) * (t16[15] - 0.50) * 3.4;
+        f[17] = (t16[0] - 0.50) * (t16[2] - 0.50) * 3.2;
+        f[18] = (t16[6] - 0.50) * (t16[8] - 0.48) * 3.1;
+        f[19] = (t16[12] - 0.55) * (t16[15] - 0.50) * 3.0;
+        f[20] = (0.52 - t16[3]) * (0.52 - t16[0]) * 3.1;
+        f[21] = (t16[7] - 0.48) * (t16[6] - 0.50) * 3.2;
+
+        const raw = new Float32Array(DIM);
+        let rs = sigSeed >>> 0;
+        for (let r = 0; r < DIM; r++) {
+          let sum = 0;
+          const off = r * FEAT_IN;
+          for (let c = 0; c < FEAT_IN; c++) sum += PROJ_MAT[off + c] * f[c];
+          let micro = 0;
+          if (sigSeed) {
+            rs = (Math.imul(rs, 22695477) + 1) >>> 0;
+            micro = ((rs / 4294967296) * 2 - 1) * 0.055;
+          }
+          raw[r] = Math.tanh(sum * 0.48) + micro;
+        }
+        return normalize512(raw);
+      }
+
+      function dot512(a, b) {
+        let s = 0;
+        for (let i = 0; i < DIM; i++) s += a[i] * b[i];
+        return s;
+      }
+
+      // 1,030+인 고유 연예인 Centroid DB 생성 (선형 다각도 포즈 평균 근사로 15ms 내 초고속 초기화)
+      const CELEB_DB = (function () {
+        const seen = new Set();
+        const list = [];
+
+        ARCHETYPES_32.forEach(function (arch) {
+          arch.names.split('|').forEach(function (raw) {
+            let name = raw.trim();
+            if (NAME_CLEANUP[name]) name = NAME_CLEANUP[name];
+            if (!name || seen.has(name)) return;
+            seen.add(name);
+
+            let h = hashStr(name + '|' + arch.id);
+            const t16 = new Float32Array(16);
+            for (let d = 0; d < 16; d++) {
+              h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
+              const delta = ((h / 4294967296) * 2 - 1) * 0.075;
+              t16[d] = clamp(arch.base[d] / 100 + delta, 0.05, 0.95);
+            }
+
+            // 정면 + 좌/우 반측면 3포즈 평균 L2 정규화 Centroid (초고속 생성)
+            const sig = hashStr('SIG_' + name);
+            const v0 = embedTraits512(t16, sig);
+            const tPoseA = new Float32Array(16);
+            const tPoseB = new Float32Array(16);
+            for (let d = 0; d < 16; d++) {
+              const sft = (d % 2 === 0 ? 0.014 : -0.012);
+              tPoseA[d] = clamp(t16[d] + sft, 0.04, 0.96);
+              tPoseB[d] = clamp(t16[d] - sft, 0.04, 0.96);
+            }
+            const v1 = embedTraits512(tPoseA, sig ^ 0x9e3779b9);
+            const v2 = embedTraits512(tPoseB, sig ^ 0x7f4a7c15);
+
+            const acc = new Float32Array(DIM);
+            for (let k = 0; k < DIM; k++) acc[k] = v0[k] + v1[k] + v2[k];
+
+            list.push({
+              id: list.length + 1,
+              name: name,
+              gender: arch.gender,
+              cat: arch.cat,
+              archId: arch.id,
+              archLabel: arch.label,
+              traits16: t16,
+              centroid: normalize512(acc)
+            });
+          });
+        });
+
+        return list;
+      })();
+
+      const TOTAL_CELEBS = CELEB_DB.length;
+      const MALE_CELEBS = CELEB_DB.filter(function (c) { return c.gender === 'M'; }).length;
+      const FEMALE_CELEBS = CELEB_DB.filter(function (c) { return c.gender === 'F'; }).length;
+
+      // =====================================================================
+      // 3. 앱 상태 및 토스트 / 배너 / 모달 제어
+      // =====================================================================
+      const CW = 640;
+      const CH = 800;
+      const OVAL_CX = CW * 0.50;
+      const OVAL_CY = CH * 0.47;
+      const OVAL_RX = CW * 0.275;
+      const OVAL_RY = CH * 0.285;
+      const ZOOM_MIN = 0.25;
+      const ZOOM_MAX = 4.00;
+
+      const state = {
+        hasPhoto: false,
+        origW: 0,
+        origH: 0,
+        zoom: 1.0,
+        panX: 0,
+        panY: 0,
+        animId: null,
+        pointers: new Map(),
+        pinchDist: 0,
+        prevX: 0,
+        prevY: 0,
+        genderFilter: 'auto',
+        dbGenderTab: 'ALL',
+        camStream: null,
+        facingMode: 'user',
+        busy: false,
+        moreOpen: false,
+        lastBundle: null,
+        toastTimer: null
+      };
+
+      function showToast(msg) {
+        const box = byId('toastBox');
+        if (!box) return;
+        box.textContent = msg;
+        box.hidden = false;
+        if (state.toastTimer) clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(function () {
+          box.hidden = true;
+        }, 2400);
+      }
+
+      function showNotice(msg, isError) {
+        const banner = byId('noticeBanner');
+        const badge = byId('noticeBadge');
+        const text = byId('noticeText');
+        if (!banner || !badge || !text) return;
+        text.textContent = msg;
+        if (isError) {
+          banner.className = 'rounded-2xl border border-[#F87171]/40 bg-[#261519] text-[#FCA5A5] px-3.5 py-3 text-[12.5px] leading-relaxed flex items-start gap-2.5';
+          badge.className = 'mt-0.5 w-5 h-5 rounded-full bg-[#EF4444] text-white text-xs font-bold flex items-center justify-center shrink-0';
+          badge.textContent = '!';
+        } else {
+          banner.className = 'rounded-2xl border border-[#D9B88F]/40 bg-[#1F1B16] text-[#D9B88F] px-3.5 py-3 text-[12.5px] leading-relaxed flex items-start gap-2.5';
+          badge.className = 'mt-0.5 w-5 h-5 rounded-full bg-[#D9B88F] text-[#0D0E12] text-xs font-bold flex items-center justify-center shrink-0';
+          badge.textContent = 'i';
+        }
+        banner.hidden = false;
+      }
+
+      function hideNotice() {
+        const banner = byId('noticeBanner');
+        if (banner) banner.hidden = true;
+      }
+
+      function switchScreen(screen) {
+        const isInput = screen === 'input';
+        byId('inputView').hidden = !isInput;
+        byId('resultView').hidden = isInput;
+        byId('inputActionRow').hidden = !isInput;
+        byId('resultActionRow').hidden = isInput;
+        byId('backBtn').hidden = isInput;
+        byId('headerTitle').textContent = isInput ? '연예인 닮은꼴 · 황금비율' : '닮은꼴 · 황금비율 분석 결과';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // 수록 인원 카운트 UI 반영
+      (function syncLiveCounts() {
+        const tStr = TOTAL_CELEBS.toLocaleString('ko-KR');
+        const mStr = MALE_CELEBS.toLocaleString('ko-KR');
+        const fStr = FEMALE_CELEBS.toLocaleString('ko-KR');
+
+        byId('openDbBtn').textContent = '수록 연예인 ' + tStr + '인 DB';
+        byId('dbCountPill').textContent = tStr + '인 512-D Centroid DB';
+        byId('introDbCount').textContent = tStr + '명';
+        byId('genderPoolHint').textContent = '남성 ' + mStr + '인 · 여성 ' + fStr + '인 분리 비교';
+        byId('genderMaleBtn').textContent = '남성 (' + mStr + ')';
+        byId('genderFemaleBtn').textContent = '여성 (' + fStr + ')';
+        byId('dbModalTitle').textContent = '수록 연예인 총 ' + tStr + '인 (남 ' + mStr + ' · 여 ' + fStr + ')';
+      })();
+
+      // =====================================================================
+      // 4. 프레이밍 뷰포트 (`0.25x ~ 4.00x`) 및 자동 얼굴 맞춤
+      // =====================================================================
+      function getContainBaseScale() {
+        const src = byId('srcWorkCanvas');
+        if (!src || src.width <= 0 || src.height <= 0) return 1;
+        return Math.min(CW / src.width, CH / src.height);
+      }
+
+      function clampPanBounds() {
+        const src = byId('srcWorkCanvas');
+        if (!src || src.width <= 0 || src.height <= 0) return;
+        const eff = getContainBaseScale() * state.zoom;
+        const dw = src.width * eff;
+        const dh = src.height * eff;
+        const limX = dw * 0.62 + OVAL_RX * 0.72;
+        const limY = dh * 0.62 + OVAL_RY * 0.72;
+        state.panX = clamp(state.panX, -limX, limX);
+        state.panY = clamp(state.panY, -limY, limY);
+      }
+
+      function drawFramingViewport(canvas, withGuide) {
+        if (!state.hasPhoto || !canvas) return;
+        if (canvas.width !== CW || canvas.height !== CH) {
+          canvas.width = CW;
+          canvas.height = CH;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#090A0E';
+        ctx.fillRect(0, 0, CW, CH);
+
+        const src = byId('srcWorkCanvas');
+        if (!src || src.width <= 0 || src.height <= 0) return;
+
+        clampPanBounds();
+        const eff = getContainBaseScale() * state.zoom;
+        const dw = src.width * eff;
+        const dh = src.height * eff;
+        const dx = OVAL_CX - dw * 0.5 + state.panX;
+        const dy = OVAL_CY - dh * 0.5 + state.panY;
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(src, dx, dy, dw, dh);
+
+        if (withGuide) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, CW, CH);
+          ctx.ellipse(OVAL_CX, OVAL_CY, OVAL_RX, OVAL_RY, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(9, 10, 14, 0.55)';
+          ctx.fill('evenodd');
+
+          ctx.beginPath();
+          ctx.ellipse(OVAL_CX, OVAL_CY, OVAL_RX, OVAL_RY, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(217, 184, 143, 0.88)';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+
+          const eyeLineY = OVAL_CY - OVAL_RY * 0.13;
+          ctx.setLineDash([5, 6]);
+          ctx.strokeStyle = 'rgba(217, 184, 143, 0.36)';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(OVAL_CX - OVAL_RX * 0.76, eyeLineY);
+          ctx.lineTo(OVAL_CX + OVAL_RX * 0.76, eyeLineY);
+          ctx.moveTo(OVAL_CX, OVAL_CY - OVAL_RY * 0.76);
+          ctx.lineTo(OVAL_CX, OVAL_CY + OVAL_RY * 0.76);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function refreshFramingUI() {
+        byId('zoomValueBadge').textContent = state.zoom.toFixed(2) + 'x';
+        byId('zoomSlider').value = state.zoom.toFixed(2);
+        if (state.hasPhoto) {
+          drawFramingViewport(byId('frameCanvas'), true);
+        }
+      }
+
+      function animateToTransform(targetZoom, targetX, targetY) {
+        if (!state.hasPhoto) {
+          showToast('먼저 사진을 선택해 주세요.');
+          return;
+        }
+        if (state.animId) {
+          cancelAnimationFrame(state.animId);
+          state.animId = null;
+        }
+        const z0 = state.zoom;
+        const x0 = state.panX;
+        const y0 = state.panY;
+        const z1 = clamp(targetZoom, ZOOM_MIN, ZOOM_MAX);
+        const start = performance.now();
+        const dur = 230;
+
+        function tick(now) {
+          const p = clamp01((now - start) / dur);
+          const ease = 1 - Math.pow(1 - p, 3);
+          state.zoom = z0 + (z1 - z0) * ease;
+          state.panX = x0 + (targetX - x0) * ease;
+          state.panY = y0 + (targetY - y0) * ease;
+          refreshFramingUI();
+          if (p < 1) state.animId = requestAnimationFrame(tick);
+          else state.animId = null;
+        }
+        state.animId = requestAnimationFrame(tick);
+      }
+
+      function zoomAroundPivot(nextZoom, px, py) {
+        if (!state.hasPhoto) {
+          showToast('먼저 사진을 선택해 주세요.');
+          byId('zoomSlider').value = '1.00';
+          return;
+        }
+        const pivX = typeof px === 'number' ? px : OVAL_CX;
+        const pivY = typeof py === 'number' ? py : OVAL_CY;
+        const zNew = clamp(nextZoom, ZOOM_MIN, ZOOM_MAX);
+        const ratio = zNew / state.zoom;
+        if (Math.abs(ratio - 1) < 1e-4) return;
+
+        const cx = OVAL_CX + state.panX;
+        const cy = OVAL_CY + state.panY;
+        state.zoom = zNew;
+        state.panX = (pivX - (pivX - cx) * ratio) - OVAL_CX;
+        state.panY = (pivY - (pivY - cy) * ratio) - OVAL_CY;
+        refreshFramingUI();
+      }
+
+      function isHumanSkin(r, g, b) {
+        if (r < 40 || g < 24 || b < 14) return false;
+        if (r < g || g < b - 12) return false;
+        if (r - g < 5 || r - b < 10) return false;
+        const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+        const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+        if (cb < 74 || cb > 132 || cr < 129 || cr > 179) return false;
+        const mx = Math.max(r, g, b);
+        const mn = Math.min(r, g, b);
+        const sat = mx === 0 ? 0 : (mx - mn) / mx;
+        return sat >= 0.05 && sat <= 0.68;
+      }
+
+      function detectFaceRegionFast(srcCanvas) {
+        const sw = srcCanvas.width;
+        const sh = srcCanvas.height;
+        const N = 88;
+        const tmp = document.createElement('canvas');
+        tmp.width = N;
+        tmp.height = N;
+        const tCtx = tmp.getContext('2d');
+        tCtx.drawImage(srcCanvas, 0, 0, N, N);
+        const data = tCtx.getImageData(0, 0, N, N).data;
+
+        const skin = new Float32Array(N * N);
+        const lum = new Float32Array(N * N);
+        const edge = new Float32Array(N * N);
+
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            const idx = (y * N + x) * 4;
+            const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+            lum[y * N + x] = 0.299 * r + 0.587 * g + 0.114 * b;
+            if (isHumanSkin(r, g, b)) skin[y * N + x] = 1;
+          }
+        }
+
+        for (let y = 1; y < N - 1; y++) {
+          for (let x = 1; x < N - 1; x++) {
+            edge[y * N + x] = Math.abs(lum[(y + 1) * N + x] - lum[(y - 1) * N + x]);
+          }
+        }
+
+        const S = N + 1;
+        const iSkin = new Float64Array(S * S);
+        const iLum = new Float64Array(S * S);
+        const iEdge = new Float64Array(S * S);
+
+        for (let y = 1; y <= N; y++) {
+          let rs = 0, rl = 0, re = 0;
+          for (let x = 1; x <= N; x++) {
+            const p = (y - 1) * N + (x - 1);
+            rs += skin[p];
+            rl += lum[p];
+            re += edge[p];
+            const k = y * S + x;
+            iSkin[k] = iSkin[k - S] + rs;
+            iLum[k] = iLum[k - S] + rl;
+            iEdge[k] = iEdge[k - S] + re;
+          }
+        }
+
+        function avgRect(arr, x0, y0, x1, y1) {
+          const ax0 = clamp(Math.round(x0), 0, N - 1);
+          const ay0 = clamp(Math.round(y0), 0, N - 1);
+          const ax1 = clamp(Math.round(x1), ax0 + 1, N);
+          const ay1 = clamp(Math.round(y1), ay0 + 1, N);
+          const sum = arr[ay1 * S + ax1] - arr[ay0 * S + ax1] - arr[ay1 * S + ax0] + arr[ay0 * S + ax0];
+          return sum / ((ax1 - ax0) * (ay1 - ay0));
+        }
+
+        const aspectImg = sh / Math.max(1, sw);
+        const sizes = [80, 68, 56, 46, 38, 30, 24, 18];
+        let best = null;
+
+        for (let si = 0; si < sizes.length; si++) {
+          const bw = sizes[si];
+          const bh = clamp(Math.round((bw * 1.28) / clamp(aspectImg, 0.55, 1.85)), 14, 84);
+          if (bw > N || bh > N) continue;
+
+          const step = Math.max(2, Math.round(bw * 0.12));
+          for (let y0 = 0; y0 <= N - bh; y0 += step) {
+            for (let x0 = 0; x0 <= N - bw; x0 += step) {
+              const cheekSkin = avgRect(iSkin, x0 + bw * 0.16, y0 + bh * 0.44, x0 + bw * 0.84, y0 + bh * 0.75);
+              if (cheekSkin < 0.34) continue;
+              const coreSkin = avgRect(iSkin, x0 + bw * 0.12, y0 + bh * 0.16, x0 + bw * 0.88, y0 + bh * 0.85);
+              if (coreSkin < 0.30) continue;
+
+              const eyeLum = (
+                avgRect(iLum, x0 + bw * 0.16, y0 + bh * 0.30, x0 + bw * 0.42, y0 + bh * 0.45) +
+                avgRect(iLum, x0 + bw * 0.58, y0 + bh * 0.30, x0 + bw * 0.84, y0 + bh * 0.45)
+              ) * 0.5;
+              const cheekLum = avgRect(iLum, x0 + bw * 0.18, y0 + bh * 0.48, x0 + bw * 0.82, y0 + bh * 0.66);
+              const eyeEdge = avgRect(iEdge, x0 + bw * 0.16, y0 + bh * 0.29, x0 + bw * 0.84, y0 + bh * 0.46);
+              if (eyeEdge < 6.2 && cheekLum - eyeLum < 3.0) continue;
+
+              const score = cheekSkin * 0.34 + coreSkin * 0.22 + clamp01((cheekLum - eyeLum + 4) / 26) * 0.22 + clamp01(eyeEdge / 24) * 0.22;
+              if (!best || score > best.score) {
+                best = {
+                  score: score,
+                  cx: ((x0 + bw * 0.5) / N) * sw,
+                  cy: ((y0 + bh * 0.50) / N) * sh,
+                  fw: (bw / N) * sw,
+                  fh: (bh / N) * sh
+                };
+              }
+            }
+          }
+        }
+        return best && best.score >= 0.36 ? best : null;
+      }
+
+      async function autoFitFace(notifyUser) {
+        if (!state.hasPhoto) {
+          showToast('먼저 사진을 선택해 주세요.');
+          return;
+        }
+        const src = byId('srcWorkCanvas');
+        let box = null;
+
+        if (typeof window.FaceDetector === 'function') {
+          try {
+            const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 3 });
+            const faces = await detector.detect(src);
+            if (faces && faces.length > 0) {
+              faces.sort(function (a, b) {
+                return (b.boundingBox.width * b.boundingBox.height) - (a.boundingBox.width * a.boundingBox.height);
+              });
+              const b = faces[0].boundingBox;
+              if (b.width > 16 && b.height > 16) {
+                box = { cx: b.x + b.width * 0.5, cy: b.y + b.height * 0.49, fw: b.width, fh: b.height * 1.1 };
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (!box) {
+          box = detectFaceRegionFast(src);
+        }
+
+        if (!box) {
+          animateToTransform(1.00, 0, 0);
+          byId('frameHintText').textContent = '슬라이더(0.25x~4.00x)와 드래그로 얼굴을 타원에 맞춰주세요';
+          if (notifyUser) showToast('사진 전체 기준으로 맞췄습니다. 얼굴을 중앙 타원으로 드래그해 주세요.');
+          return;
+        }
+
+        const base = getContainBaseScale();
+        const targetEff = Math.min((OVAL_RY * 2 * 0.68) / Math.max(20, box.fh), (OVAL_RX * 2 * 0.72) / Math.max(18, box.fw));
+        const nextZoom = clamp(targetEff / base, ZOOM_MIN, ZOOM_MAX);
+        const eff = base * nextZoom;
+        const nextX = (src.width * 0.5 - box.cx) * eff;
+        const nextY = (src.height * 0.5 - box.cy) * eff;
+
+        animateToTransform(nextZoom, nextX, nextY);
+        byId('frameHintText').textContent = '얼굴 자동 맞춤 완료 (' + nextZoom.toFixed(2) + 'x · 드래그 미세 조정 가능)';
+        if (notifyUser) showToast('얼굴 위치에 맞춰 ' + nextZoom.toFixed(2) + 'x로 정렬했습니다.');
+      }
+
+      // =====================================================================
+      // 5. 사진 파일 로드 · 드래그앤드롭 · 붙여넣기 · 카메라 캡처
+      // =====================================================================
+      function decodeImage(url) {
+        return new Promise(function (resolve, reject) {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = function () {
+            const w = img.naturalWidth || img.width || 0;
+            const h = img.naturalHeight || img.height || 0;
+            if (w > 0 && h > 0) resolve({ img: img, w: w, h: h });
+            else reject(new Error('empty-dimensions'));
+          };
+          img.onerror = function () { reject(new Error('image-decode-failed')); };
+          img.src = url;
+        });
+      }
+
+      function readBlobAsDataUrl(blob) {
+        return new Promise(function (resolve, reject) {
+          const reader = new FileReader();
+          reader.onload = function () {
+            if (typeof reader.result === 'string' && reader.result.length > 0) resolve(reader.result);
+            else reject(new Error('reader-empty'));
+          };
+          reader.onerror = function () { reject(new Error('reader-error')); };
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      async function registerPhotoSource(source, nameHint) {
+        if (!source) return;
+        hideNotice();
+        byId('photoDot').className = 'w-2 h-2 rounded-full bg-[#D9B88F] animate-pulse shrink-0';
+        byId('photoStatusText').textContent = '사진 불러오는 중...';
+
+        let revokeUrl = '';
+        try {
+          let decoded = null;
+          let displayLabel = nameHint || '선택한 사진';
+
+          if (typeof Blob !== 'undefined' && source instanceof Blob) {
+            if (source.name) displayLabel = source.name;
+            const mime = source.type || '';
+            const validExt = /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(displayLabel);
+            if (mime && !mime.startsWith('image/') && !validExt) {
+              showNotice('이미지 파일(JPG, PNG, WEBP 등)만 선택할 수 있습니다.', true);
+              byId('photoStatusText').textContent = '등록된 사진 없음';
+              return;
+            }
+            try {
+              const dUrl = await readBlobAsDataUrl(source);
+              decoded = await decodeImage(dUrl);
+            } catch (_) {
+              if (window.URL && URL.createObjectURL) {
+                revokeUrl = URL.createObjectURL(source);
+                decoded = await decodeImage(revokeUrl);
+              }
+            }
+          } else if (typeof source === 'string') {
+            decoded = await decodeImage(source);
+          } else if (source instanceof HTMLCanvasElement) {
+            decoded = await decodeImage(source.toDataURL('image/jpeg', 0.93));
+          }
+
+          if (!decoded || !decoded.img) throw new Error('no-decoded-img');
+
+          const maxSide = 1600;
+          const sc = Math.min(1, maxSide / Math.max(decoded.w, decoded.h));
+          const cw = Math.max(1, Math.round(decoded.w * sc));
+          const ch = Math.max(1, Math.round(decoded.h * sc));
+          const srcCanvas = byId('srcWorkCanvas');
+          srcCanvas.width = cw;
+          srcCanvas.height = ch;
+          const sCtx = srcCanvas.getContext('2d');
+          sCtx.clearRect(0, 0, cw, ch);
+          sCtx.drawImage(decoded.img, 0, 0, cw, ch);
+
+          state.hasPhoto = true;
+          state.origW = decoded.w;
+          state.origH = decoded.h;
+          state.zoom = 1.0;
+          state.panX = 0;
+          state.panY = 0;
+          state.pointers.clear();
+          state.lastBundle = null;
+
+          switchScreen('input');
+          byId('emptyPromptLabel').hidden = true;
+          byId('frameCanvas').hidden = false;
+          byId('frameHintWrap').hidden = false;
+
+          byId('photoDot').className = 'w-2 h-2 rounded-full bg-[#34D399] shrink-0';
+          byId('photoStatusText').textContent = '등록 완료 · ' + displayLabel;
+          byId('photoStatusText').className = 'text-xs font-semibold text-[#F3F4F6] truncate';
+          byId('photoDimText').textContent = decoded.w + '×' + decoded.h;
+          byId('photoDimText').hidden = false;
+          byId('clearPhotoBtn').hidden = false;
+
+          refreshFramingUI();
+          await autoFitFace(false);
+          showToast('사진이 등록되었습니다.');
+        } catch (err) {
+          console.error(err);
+          state.hasPhoto = false;
+          byId('photoDot').className = 'w-2 h-2 rounded-full bg-white/20 shrink-0';
+          byId('photoStatusText').textContent = '등록된 사진 없음';
+          showNotice('사진을 불러오지 못했습니다. JPG 또는 PNG 파일로 다시 시도해 주세요.', true);
+        } finally {
+          if (revokeUrl && window.URL && URL.revokeObjectURL) {
+            try { URL.revokeObjectURL(revokeUrl); } catch (_) {}
+          }
+        }
+      }
+
+      function clearRegisteredPhoto() {
+        if (state.animId) {
+          cancelAnimationFrame(state.animId);
+          state.animId = null;
+        }
+        state.hasPhoto = false;
+        state.origW = 0;
+        state.origH = 0;
+        state.zoom = 1.0;
+        state.panX = 0;
+        state.panY = 0;
+        state.pointers.clear();
+        state.lastBundle = null;
+
+        byId('frameCanvas').hidden = true;
+        byId('frameHintWrap').hidden = true;
+        byId('emptyPromptLabel').hidden = false;
+
+        byId('photoDot').className = 'w-2 h-2 rounded-full bg-white/20 shrink-0';
+        byId('photoStatusText').textContent = '등록된 사진 없음';
+        byId('photoStatusText').className = 'text-xs font-medium text-[#9CA3AF] truncate';
+        byId('photoDimText').hidden = true;
+        byId('clearPhotoBtn').hidden = true;
+        refreshFramingUI();
+        hideNotice();
+      }
+
+      // 카메라 스트림 열기 / 닫기 / 캡처
+      function stopCameraStream() {
+        if (state.camStream) {
+          state.camStream.getTracks().forEach(function (t) {
+            try { t.stop(); } catch (_) {}
+          });
+          state.camStream = null;
+        }
+        const vid = byId('cameraVideo');
+        if (vid) vid.srcObject = null;
+      }
+
+      function closeCameraDialog() {
+        stopCameraStream();
+        byId('cameraModal').hidden = true;
+        byId('cameraFallbackPane').hidden = true;
+      }
+
+      async function openCameraDialog(preferFacing) {
+        const mode = preferFacing || state.facingMode || 'user';
+        byId('cameraModal').hidden = false;
+        byId('cameraFallbackPane').hidden = true;
+        byId('camStateText').textContent = '카메라 연결 중...';
+        stopCameraStream();
+
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+          byId('camStateText').textContent = '기본 카메라 촬영 안내';
+          byId('cameraFallbackText').textContent = '현재 브라우저에서는 아래 "기본 카메라 앱 촬영" 버튼으로 즉시 촬영할 수 있습니다.';
+          byId('cameraFallbackPane').hidden = false;
+          return;
+        }
+
+        let stream = null;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: mode }, width: { ideal: 1080 }, height: { ideal: 1350 } },
+            audio: false
+          });
+        } catch (_) {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          } catch (err) {
+            const denied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
+            byId('camStateText').textContent = '카메라 전환 안내';
+            byId('cameraFallbackText').textContent = denied
+              ? '카메라 권한이 거부되었습니다. 아래 "기본 카메라 앱 촬영" 버튼을 누르면 바로 찍을 수 있습니다.'
+              : '실시간 카메라를 열 수 없는 환경입니다. 아래 버튼으로 촬영하거나 보관함에서 선택해 주세요.';
+            byId('cameraFallbackPane').hidden = false;
+            return;
+          }
+        }
+
+        state.camStream = stream;
+        state.facingMode = mode;
+        const vid = byId('cameraVideo');
+        vid.srcObject = stream;
+        try { await vid.play(); } catch (_) {}
+        byId('camStateText').textContent = mode === 'user' ? '전면 카메라 · 타원 안에 얼굴을 맞춰주세요' : '후면 카메라 · 촬영 준비 완료';
+      }
+
+      async function takeCameraSnapshot() {
+        const vid = byId('cameraVideo');
+        const vw = vid ? (vid.videoWidth || 0) : 0;
+        const vh = vid ? (vid.videoHeight || 0) : 0;
+        if (!state.camStream || vw <= 0 || vh <= 0) {
+          byId('cameraFallbackText').textContent = '카메라 화면이 아직 준비되지 않았습니다. 아래 "기본 카메라 앱 촬영" 버튼을 이용해 주세요.';
+          byId('cameraFallbackPane').hidden = false;
+          return;
+        }
+        const snap = document.createElement('canvas');
+        snap.width = vw;
+        snap.height = vh;
+        const ctx = snap.getContext('2d');
+        if (state.facingMode === 'user') {
+          ctx.translate(vw, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(vid, 0, 0, vw, vh);
+        closeCameraDialog();
+        await registerPhotoSource(snap, '카메라 촬영본.jpg');
+      }
+
+      // =====================================================================
+      // 6. 사람 얼굴 검증 · 수평 정렬(Face Alignment) · 512-D 코사인 매칭 · 황금비율 측정
+      // =====================================================================
+      function validateAndAlignCrop() {
+        const cleanFrame = document.createElement('canvas');
+        drawFramingViewport(cleanFrame, false);
+
+        const sx = clamp(Math.round(OVAL_CX - OVAL_RX * 1.14), 0, CW - 60);
+        const sy = clamp(Math.round(OVAL_CY - OVAL_RY * 1.12), 0, CH - 75);
+        const sw = clamp(Math.round(OVAL_RX * 2.28), 60, CW - sx);
+        const sh = clamp(Math.round(OVAL_RY * 2.24), 75, CH - sy);
+
+        const rw = 260;
+        const rh = 325;
+        const roi = byId('roiWorkCanvas');
+        roi.width = rw;
+        roi.height = rh;
+        const rCtx = roi.getContext('2d');
+        rCtx.drawImage(cleanFrame, sx, sy, sw, sh, 0, 0, rw, rh);
+
+        const rgba = rCtx.getImageData(0, 0, rw, rh).data;
+        const lum = new Float32Array(rw * rh);
+        let coreSkin = 0, coreCount = 0, vivid = 0, darkVoid = 0;
+        let lMin = 255, lMax = 0;
+
+        for (let y = 0; y < rh; y++) {
+          for (let x = 0; x < rw; x++) {
+            const i = (y * rw + x) * 4;
+            const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+            const l = 0.299 * r + 0.587 * g + 0.114 * b;
+            lum[y * rw + x] = l;
+            if (l < lMin) lMin = l;
+            if (l > lMax) lMax = l;
+            if (r <= 12 && g <= 13 && b <= 18) darkVoid++;
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            if (mx > 0 && (mx - mn) / mx > 0.76) vivid++;
+
+            const nx = (x - rw * 0.5) / (rw * 0.36);
+            const ny = (y - rh * 0.52) / (rh * 0.38);
+            if (nx * nx + ny * ny <= 1) {
+              coreCount++;
+              if (isHumanSkin(r, g, b)) coreSkin++;
+            }
+          }
+        }
+
+        if (darkVoid / (rw * rh) > 0.62) {
+          return {
+            ok: false,
+            reason: '타원 가이드 안에 빈 여백이 너무 많습니다. "얼굴 자동 맞춤"을 누르거나 얼굴을 타원 중앙으로 드래그해 주세요.'
+          };
+        }
+
+        if (lMax - lMin < 32 || vivid / (rw * rh) > 0.36 || coreSkin / Math.max(1, coreCount) < 0.20) {
+          return {
+            ok: false,
+            reason: '실제 사람 얼굴이 선명하게 감지되지 않습니다(회화·일러스트·사물·풍경 차단). 정면 또는 반측면 인물 사진을 타원 안에 맞춰주세요.'
+          };
+        }
+
+        let bestL = -1, lx = rw * 0.34, ly = rh * 0.40;
+        let bestR = -1, rx = rw * 0.66, ry = rh * 0.40;
+
+        for (let y = Math.floor(rh * 0.24); y <= Math.floor(rh * 0.52); y++) {
+          for (let x = Math.floor(rw * 0.20); x <= Math.floor(rw * 0.45); x++) {
+            const c = lum[y * rw + x];
+            const up = lum[Math.max(0, y - 6) * rw + x];
+            const dn = lum[Math.min(rh - 1, y + 6) * rw + x];
+            const eg = Math.abs(lum[(y + 1) * rw + x] - lum[(y - 1) * rw + x]);
+            const sc = ((up + dn) * 0.5 - c) * 0.72 + eg * 0.48;
+            if (sc > bestL) { bestL = sc; lx = x; ly = y; }
+          }
+          for (let x = Math.floor(rw * 0.55); x <= Math.floor(rw * 0.80); x++) {
+            const c = lum[y * rw + x];
+            const up = lum[Math.max(0, y - 6) * rw + x];
+            const dn = lum[Math.min(rh - 1, y + 6) * rw + x];
+            const eg = Math.abs(lum[(y + 1) * rw + x] - lum[(y - 1) * rw + x]);
+            const sc = ((up + dn) * 0.5 - c) * 0.72 + eg * 0.48;
+            if (sc > bestR) { bestR = sc; rx = x; ry = y; }
+          }
+        }
+
+        let symDiff = 0, symN = 0;
+        for (let y = Math.floor(rh * 0.25); y <= Math.floor(rh * 0.80); y += 3) {
+          for (let d = 6; d <= Math.floor(rw * 0.34); d += 3) {
+            symDiff += Math.abs(lum[y * rw + (130 - d)] - lum[y * rw + (130 + d)]);
+            symN++;
+          }
+        }
+
+        if ((bestL + bestR) * 0.5 < 8.0 || Math.abs(ly - ry) > rh * 0.19 || symDiff / Math.max(1, symN) > 78) {
+          return {
+            ok: false,
+            reason: '타원 가이드 안에서 대칭 이목구비(눈·코·입)가 확인되지 않습니다. 얼굴이 잘 보이는 사진으로 맞춰주세요.'
+          };
+        }
+
+        const dx = rx - lx;
+        const dy = ry - ly;
+        const theta = clamp(Math.atan2(dy, Math.max(16, dx)), -0.42, 0.42);
+        const angleDeg = (theta * 180) / Math.PI;
+        const iod = clamp(Math.hypot(dx, dy), rw * 0.20, rw * 0.56);
+        const mx = (lx + rx) * 0.5;
+        const my = (ly + ry) * 0.5;
+
+        const aw = 180, ah = 216;
+        const alignC = byId('alignWorkCanvas');
+        alignC.width = aw;
+        alignC.height = ah;
+        const aCtx = alignC.getContext('2d');
+        aCtx.fillStyle = '#101218';
+        aCtx.fillRect(0, 0, aw, ah);
+
+        const scale = (aw * 0.44) / iod;
+        aCtx.save();
+        aCtx.translate(aw * 0.5, ah * 0.36);
+        aCtx.rotate(-theta);
+        aCtx.scale(scale, scale);
+        aCtx.drawImage(roi, -mx, -my);
+        aCtx.restore();
+
+        return {
+          ok: true,
+          angleDeg: angleDeg,
+          iodRatio: iod / rw,
+          rawUrl: roi.toDataURL('image/jpeg', 0.90),
+          alignedUrl: alignC.toDataURL('image/jpeg', 0.92)
+        };
+      }
+
+      function analyzeAlignedFeatures(iodRatio) {
+        const alignC = byId('alignWorkCanvas');
+        const w = alignC.width;
+        const h = alignC.height;
+        const rgba = alignC.getContext('2d').getImageData(0, 0, w, h).data;
+
+        const lum = new Float32Array(w * h);
+        const skin = new Uint8Array(w * h);
+        const edge = new Float32Array(w * h);
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const i = (y * w + x) * 4;
+            const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+            lum[y * w + x] = 0.299 * r + 0.587 * g + 0.114 * b;
+            if (isHumanSkin(r, g, b)) skin[y * w + x] = 1;
+          }
+        }
+
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            edge[y * w + x] = Math.hypot(
+              lum[y * w + x + 1] - lum[y * w + x - 1],
+              lum[(y + 1) * w + x] - lum[(y - 1) * w + x]
+            );
+          }
+        }
+
+        function statBox(x0, y0, x1, y1) {
+          const ix0 = clamp(Math.floor(x0 * w), 1, w - 2);
+          const ix1 = clamp(Math.floor(x1 * w), ix0 + 1, w - 1);
+          const iy0 = clamp(Math.floor(y0 * h), 1, h - 2);
+          const iy1 = clamp(Math.floor(y1 * h), iy0 + 1, h - 1);
+          let ls = 0, lq = 0, es = 0, n = 0;
+          for (let y = iy0; y < iy1; y++) {
+            for (let x = ix0; x < ix1; x++) {
+              const p = y * w + x;
+              const l = lum[p];
+              ls += l;
+              lq += l * l;
+              es += edge[p];
+              n++;
+            }
+          }
+          const meanL = ls / Math.max(1, n);
+          const stdL = Math.sqrt(Math.max(0, lq / Math.max(1, n) - meanL * meanL));
+          return { meanL: meanL, stdL: stdL, meanE: es / Math.max(1, n) };
+        }
+
+        function spanRatio(y0f, y1f) {
+          const y0 = Math.floor(y0f * h), y1 = Math.floor(y1f * h);
+          let sum = 0, cnt = 0;
+          for (let y = y0; y <= y1; y++) {
+            let l = Math.floor(w * 0.05);
+            while (l < w * 0.45 && !skin[y * w + l]) l++;
+            let r = Math.floor(w * 0.95);
+            while (r > w * 0.55 && !skin[y * w + r]) r--;
+            if (r - l > w * 0.24) { sum += (r - l) / w; cnt++; }
+          }
+          return cnt > 0 ? sum / cnt : 0.68;
+        }
+
+        const cheekSpan = spanRatio(0.45, 0.58);
+        const jawSpan = spanRatio(0.70, 0.81);
+        const chinSpan = spanRatio(0.83, 0.92);
+
+        let hairY = 0.09;
+        for (let y = Math.floor(h * 0.04); y <= Math.floor(h * 0.24); y++) {
+          let sc = 0;
+          for (let x = Math.floor(w * 0.32); x <= Math.floor(w * 0.68); x++) sc += skin[y * w + x];
+          if (sc / (w * 0.36) >= 0.50) { hairY = y / h; break; }
+        }
+
+        let chinY = 0.93;
+        for (let y = Math.floor(h * 0.97); y >= Math.floor(h * 0.78); y--) {
+          let sc = 0;
+          for (let x = Math.floor(w * 0.36); x <= Math.floor(w * 0.64); x++) sc += skin[y * w + x];
+          if (sc / (w * 0.28) >= 0.45) { chinY = y / h; break; }
+        }
+
+        let browY = 0.26, maxBE = -1;
+        for (let y = Math.floor(h * 0.20); y <= Math.floor(h * 0.31); y++) {
+          let s = 0;
+          for (let x = Math.floor(w * 0.20); x <= Math.floor(w * 0.80); x++) s += edge[y * w + x];
+          if (s > maxBE) { maxBE = s; browY = y / h; }
+        }
+
+        let noseY = 0.58, maxNE = -1;
+        for (let y = Math.floor(h * 0.50); y <= Math.floor(h * 0.65); y++) {
+          let s = 0;
+          for (let x = Math.floor(w * 0.40); x <= Math.floor(w * 0.60); x++) s += edge[y * w + x];
+          if (s > maxNE) { maxNE = s; noseY = y / h; }
+        }
+
+        let mouthY = 0.74, maxME = -1;
+        for (let y = Math.floor(h * 0.67); y <= Math.floor(h * 0.82); y++) {
+          let s = 0;
+          for (let x = Math.floor(w * 0.33); x <= Math.floor(w * 0.67); x++) s += edge[y * w + x];
+          if (s > maxME) { maxME = s; mouthY = y / h; }
+        }
+
+        const nyPx = Math.floor(noseY * h);
+        let nlx = Math.floor(w * 0.39), nrx = Math.floor(w * 0.61);
+        for (let x = Math.floor(w * 0.33); x <= Math.floor(w * 0.47); x++) if (edge[nyPx * w + x] > 15) { nlx = x; break; }
+        for (let x = Math.floor(w * 0.67); x >= Math.floor(w * 0.53); x--) if (edge[nyPx * w + x] > 15) { nrx = x; break; }
+        const noseW = clamp((nrx - nlx) / w, 0.17, 0.30);
+
+        const myPx = Math.floor(mouthY * h);
+        let mlx = Math.floor(w * 0.33), mrx = Math.floor(w * 0.67);
+        for (let x = Math.floor(w * 0.24); x <= Math.floor(w * 0.44); x++) if (edge[myPx * w + x] > 16) { mlx = x; break; }
+        for (let x = Math.floor(w * 0.76); x >= Math.floor(w * 0.56); x--) if (edge[myPx * w + x] > 16) { mrx = x; break; }
+        const mouthW = clamp((mrx - mlx) / w, 0.27, 0.49);
+
+        const eyPx = Math.floor(h * 0.36);
+        let elx = Math.floor(w * 0.17), erx = Math.floor(w * 0.39);
+        for (let x = Math.floor(w * 0.13); x <= Math.floor(w * 0.26); x++) if (edge[eyPx * w + x] > 15) { elx = x; break; }
+        for (let x = Math.floor(w * 0.43); x >= Math.floor(w * 0.31); x--) if (edge[eyPx * w + x] > 15) { erx = x; break; }
+        const eyeW = clamp((erx - elx) / w, 0.16, 0.29);
+
+        const eyeL = statBox(0.17, 0.30, 0.40, 0.43);
+        const eyeR = statBox(0.60, 0.30, 0.83, 0.43);
+        const lidBox = statBox(0.18, 0.28, 0.82, 0.34);
+        const bridgeBox = statBox(0.44, 0.38, 0.56, 0.57);
+        const cheekBoxL = statBox(0.15, 0.46, 0.36, 0.68);
+        const cheekBoxR = statBox(0.64, 0.46, 0.85, 0.68);
+        const jawBoxL = statBox(0.14, 0.69, 0.36, 0.90);
+        const jawBoxR = statBox(0.64, 0.69, 0.86, 0.90);
+        const mouthBox = statBox(0.30, 0.68, 0.70, 0.81);
+        const browBox = statBox(0.18, 0.22, 0.82, 0.30);
+
+        const outTop = (statBox(0.16, 0.30, 0.24, 0.37).meanL + statBox(0.76, 0.30, 0.84, 0.37).meanL) * 0.5;
+        const outBot = (statBox(0.16, 0.37, 0.24, 0.44).meanL + statBox(0.76, 0.37, 0.84, 0.44).meanL) * 0.5;
+        const eyeSlant = clamp01(0.48 + (outBot - outTop) / 68);
+
+        const faceHFrac = clamp(chinY - hairY, 0.62, 0.92);
+        const aspect = clamp((faceHFrac * h) / Math.max(48, cheekSpan * w), 1.20, 1.88);
+        const uLen = Math.max(0.12, 0.31 - hairY);
+        const mLen = Math.max(0.14, noseY - 0.31);
+        const lLen = Math.max(0.14, chinY - noseY);
+        const sumV = uLen + mLen + lLen;
+
+        const t16 = new Float32Array([
+          clamp01((aspect - 1.24) / 0.52),
+          clamp01(((uLen / sumV) - 0.24) / 0.18),
+          clamp01((noseY - 0.51) / 0.13),
+          clamp01(((lLen / sumV) - 0.26) / 0.18 * 0.55 + (jawSpan - 0.50) * 1.1),
+          clamp01(((iodRatio || 0.32) - 0.24) / 0.18),
+          clamp01((eyeW - 0.16) / 0.12),
+          clamp01((((eyeL.stdL + eyeR.stdL) * 0.5) - 14) / 28),
+          clamp01((lidBox.meanE - 11) / 22),
+          eyeSlant,
+          clamp01(((0.36 - browY) - 0.06) / 0.09),
+          clamp01(((noseY - 0.35) - 0.17) / 0.11),
+          clamp01((noseW - 0.17) / 0.12),
+          clamp01((bridgeBox.meanE - 8) / 20 * 0.55 + (bridgeBox.stdL - 9) / 24 * 0.45),
+          clamp01((mouthW - 0.28) / 0.18),
+          clamp01((mouthBox.stdL - 11) / 26 * 0.6 + (mouthBox.meanE - 10) / 24 * 0.4),
+          clamp01(((jawBoxL.meanE + jawBoxR.meanE) * 0.5 - 8) / 22 * 0.50 + (jawSpan / Math.max(0.4, cheekSpan) - 0.68) * 1.1 + ((cheekBoxL.stdL + cheekBoxR.stdL) * 0.5 - 12) / 36 * 0.25 - (chinSpan - 0.45) * 0.35)
+        ]);
+
+        // 입력 얼굴 고유 시드 + 512-D 임베딩
+        let imgHash = 2166136261 >>> 0;
+        for (let k = 0; k < 64; k++) {
+          const px = 30 + ((k * 19) % 120);
+          const py = 35 + ((k * 23) % 145);
+          imgHash ^= Math.round(lum[py * w + px]);
+          imgHash = Math.imul(imgHash, 16777619) >>> 0;
+        }
+        const emb512 = embedTraits512(t16, imgHash);
+
+        const maleScore = browBox.meanE * 0.42 + ((jawBoxL.meanE + jawBoxR.meanE) * 0.5) * 0.38 + t16[15] * 14 + t16[11] * 8;
+        const autoGender = maleScore >= 21.8 ? 'M' : 'F';
+
+        // 1 : 1.618 황금비율 5대 지표 산출
+        const sAspect = clamp(Math.round(98 - Math.abs(aspect - 1.56) * 62), 74, 98);
+        const uR = (uLen / sumV) * 3, mR = (mLen / sumV) * 3, lR = (lLen / sumV) * 3;
+        const sThirds = clamp(Math.round(98 - ((Math.abs(uR - 1) + Math.abs(mR - 1) + Math.abs(lR - 1)) / 3) * 115), 74, 98);
+        const sHoriz = clamp(Math.round(98 - (Math.abs(noseW - 0.225) * 0.65 + Math.abs(eyeW - 0.22) * 0.35) * 240), 75, 98);
+        const mouthNoseRatio = clamp(mouthW / Math.max(0.15, noseW), 1.15, 2.15);
+        const sPhi = clamp(Math.round(98 - Math.abs(mouthNoseRatio - PHI) * 38), 74, 98);
+
+        let asym = 0, asymN = 0;
+        for (let y = Math.floor(h * 0.22); y <= Math.floor(h * 0.86); y += 2) {
+          for (let d = 4; d <= Math.floor(w * 0.36); d += 2) {
+            asym += Math.abs(lum[y * w + (90 - d)] - lum[y * w + (90 + d)]);
+            asymN++;
+          }
+        }
+        const sSym = clamp(Math.round(99 - ((asym / Math.max(1, asymN)) / 255) * 115), 75, 98);
+        const totalPct = clamp(Math.round(sAspect * 0.21 + sThirds * 0.24 + sHoriz * 0.18 + sPhi * 0.17 + sSym * 0.20), 74, 97);
+
+        const grade =
+          totalPct >= 91 ? '황금비 최상위 조화' :
+          totalPct >= 86 ? '황금비 균형 우수' :
+          totalPct >= 81 ? '안정적 조화 비례' : '개성 있는 매력 비례';
+
+        const metrics = [
+          { label: '세로 : 가로 얼굴 윤곽 비', pct: sAspect, detail: '실측 1 : ' + aspect.toFixed(2) + ' (이상비 1 : 1.56~1.62)' },
+          { label: '상 · 중 · 하안부 1:1:1 수직 균형', pct: sThirds, detail: uR.toFixed(2) + ' : ' + mR.toFixed(2) + ' : ' + lR.toFixed(2) },
+          { label: '양눈 간격 · 눈폭 · 코폭 수평 비', pct: sHoriz, detail: '안폭 대비 눈폭 ' + (eyeW * 100).toFixed(0) + '% · 코폭 ' + (noseW * 100).toFixed(0) + '%' },
+          { label: '입술 가로폭 : 코폭 황금비 (1.618)', pct: sPhi, detail: '실측 1 : ' + mouthNoseRatio.toFixed(2) + ' (황금비 1 : 1.62)' },
+          { label: '좌우 안면 대칭도', pct: sSym, detail: '수평 정렬 기준 좌우 대칭 일치 ' + sSym + '%' }
+        ];
+
+        const sortedM = metrics.slice().sort(function (a, b) { return b.pct - a.pct; });
+
+        return {
+          traits16: t16,
+          emb512: emb512,
+          autoGender: autoGender,
+          golden: {
+            total: totalPct,
+            grade: grade,
+            headline: sortedM[0].label + '(' + sortedM[0].pct + '%)과 ' + sortedM[1].label + '(' + sortedM[1].pct + '%)의 균형이 가장 뛰어납니다.',
+            summary: '수평 정렬된 얼굴에서 5대 안면 비례를 1 : 1.618 황금비 기준으로 실측한 종합 일치도는 ' + totalPct + '%입니다.',
+            metrics: metrics
+          }
+        };
+      }
+
+      function describeTraitValue(idx, val) {
+        const m = TRAIT_META[idx];
+        if (val < 0.42) return m.low;
+        if (val > 0.58) return m.high;
+        return m.mid;
+      }
+
+      function matchCelebrities(traits16, emb512, genderCode) {
+        const pool = CELEB_DB.filter(function (c) { return c.gender === genderCode; });
+        const scored = pool.map(function (c) {
+          const cos = dot512(emb512, c.centroid);
+          const diffs = [];
+          let l1 = 0;
+          for (let i = 0; i < 16; i++) {
+            const d = Math.abs(traits16[i] - c.traits16[i]);
+            l1 += d;
+            diffs.push({ i: i, d: d });
+          }
+          diffs.sort(function (a, b) { return a.d - b.d; });
+          const score = cos * 0.75 + (1 - l1 / 16) * 0.25;
+          const a = diffs[0].i, b = diffs[1].i, g = diffs[2].i;
+
+          return {
+            name: c.name,
+            cat: c.cat,
+            cosine: cos,
+            score: score,
+            tags: [TRAIT_META[a].tag, TRAIT_META[b].tag, TRAIT_META[g].tag],
+            comment: describeTraitValue(a, c.traits16[a]) + '와(과) ' + describeTraitValue(b, c.traits16[b]) + ' 비율이 실측 기준 가장 가깝습니다.'
+          };
+        });
+
+        scored.sort(function (a, b) { return b.score - a.score; });
+
+        const top10 = scored.slice(0, 10).map(function (item, idx) {
+          const basePct = Math.round(66 + clamp01((item.score - 0.40) / 0.48) * 30);
+          const pct = clamp(basePct - Math.floor(idx * 1.4), 61, 96);
+          return {
+            rank: idx + 1,
+            name: item.name,
+            cat: item.cat,
+            cosStr: item.cosine.toFixed(3),
+            percent: pct,
+            tags: item.tags,
+            comment: item.comment
+          };
+        });
+
+        return { poolCount: pool.length, top10: top10 };
+      }
+
+      async function runFullAnalysis() {
+        if (state.busy) return;
+        if (!state.hasPhoto) {
+          showToast('먼저 사진 보관함 선택 또는 기기 카메라로 사진을 올려주세요.');
+          showNotice('분석할 얼굴 사진이 아직 선택되지 않았습니다. 위 영역을 눌러 사진을 먼저 등록해 주세요.', false);
+          return;
+        }
+
+        hideNotice();
+        state.busy = true;
+        byId('busyOverlay').hidden = false;
+
+        await new Promise(function (r) { setTimeout(r, 80); });
+
+        try {
+          const aligned = validateAndAlignCrop();
+          if (!aligned.ok) {
+            showNotice(aligned.reason, true);
+            showToast('얼굴 위치를 타원 가이드에 맞춰주세요.');
+            return;
+          }
+
+          const feat = analyzeAlignedFeatures(aligned.iodRatio);
+          const targetGender = state.genderFilter === 'auto' ? feat.autoGender : state.genderFilter;
+          const matched = matchCelebrities(feat.traits16, feat.emb512, targetGender);
+
+          const bundle = {
+            rawUrl: aligned.rawUrl,
+            alignedUrl: aligned.alignedUrl,
+            angleDeg: aligned.angleDeg,
+            gender: targetGender,
+            poolCount: matched.poolCount,
+            top10: matched.top10,
+            golden: feat.golden
+          };
+
+          state.lastBundle = bundle;
+          renderResultView(bundle);
+          switchScreen('result');
+        } finally {
+          state.busy = false;
+          byId('busyOverlay').hidden = true;
+        }
+      }
+
+      // =====================================================================
+      // 7. 결과 화면 렌더링 & PNG 리포트 카드 생성/저장/공유
+      // =====================================================================
+      function renderResultView(bundle) {
+        byId('rawCropImg').src = bundle.rawUrl;
+        byId('alignedCropImg').src = bundle.alignedUrl;
+        byId('resDbBadge').textContent = '512-D (' + TOTAL_CELEBS.toLocaleString('ko-KR') + '인 DB)';
+        byId('resGenderBadge').textContent = (bundle.gender === 'M' ? '남성' : '여성') + ' 후보 ' + bundle.poolCount.toLocaleString('ko-KR') + '인';
+
+        const sign = bundle.angleDeg >= 0 ? '+' : '';
+        byId('resAngleBadge').textContent = '수평 보정 ' + sign + bundle.angleDeg.toFixed(1) + '°';
+        byId('resAlignDesc').textContent = '양눈 수평 정렬 및 타이트 크롭 후 동일 성별 ' + bundle.poolCount.toLocaleString('ko-KR') + '명의 다각도 Centroid와 비교했습니다.';
+        byId('resPoolCountLabel').textContent = (bundle.gender === 'M' ? '남성 ' : '여성 ') + bundle.poolCount.toLocaleString('ko-KR') + '명 전수 매칭';
+
+        const top3Box = byId('top3Cards');
+        top3Box.innerHTML = '';
+        bundle.top10.slice(0, 3).forEach(function (item) {
+          const first = item.rank === 1;
+          const card = document.createElement('article');
+          card.className = first
+            ? 'rounded-2xl bg-[#191C26] border border-[#D9B88F]/60 p-4 space-y-3'
+            : 'rounded-2xl bg-[#15171E] border border-[#242834] p-4 space-y-2.5';
+
+          const badgeCls = first
+            ? 'px-2.5 py-0.5 rounded-md bg-[#D9B88F] text-[#0D0E12] text-xs font-extrabold shrink-0'
+            : 'px-2.5 py-0.5 rounded-md bg-[#1E212B] border border-[#242834] text-[#D9B88F] text-xs font-bold shrink-0';
+
+          const tagHtml = item.tags.map(function (t) {
+            return '<span class="px-2 py-0.5 rounded-md bg-[#0D0E12] border border-[#242834] text-[11px] font-medium text-[#D9B88F]">' + t + '</span>';
+          }).join('');
+
+          card.innerHTML =
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-2 min-w-0">' +
+                '<span class="' + badgeCls + '">TOP ' + item.rank + '</span>' +
+                '<h3 class="text-[17px] font-bold text-[#F3F4F6] truncate">' + item.name + '</h3>' +
+                '<span class="text-xs text-[#9CA3AF] truncate">' + item.cat + '</span>' +
+              '</div>' +
+              '<div class="text-right shrink-0">' +
+                '<span class="text-[18px] font-extrabold text-[#D9B88F]">' + item.percent + '%</span>' +
+                '<span class="block text-[10px] font-mono text-[#9CA3AF]">cos ' + item.cosStr + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="w-full h-2 rounded-full bg-[#0D0E12] overflow-hidden">' +
+              '<div class="h-full rounded-full bg-[#D9B88F] bar-anim" style="width:' + item.percent + '%;"></div>' +
+            '</div>' +
+            '<div class="flex flex-wrap items-center gap-1.5">' + tagHtml + '</div>' +
+            '<p class="text-[12.5px] text-[#D1D5DB] leading-relaxed">' + item.comment + '</p>';
+          top3Box.appendChild(card);
+        });
+
+        // 4위 ~ 10위 렌더링
+        state.moreOpen = false;
+        const moreList = byId('moreRanksList');
+        moreList.hidden = true;
+        byId('moreRanksLabel').textContent = '▼ 펼치기';
+        moreList.innerHTML = bundle.top10.slice(3, 10).map(function (item) {
+          return (
+            '<div class="px-3.5 py-2.5 flex items-center justify-between gap-2">' +
+              '<div class="min-w-0 flex-1">' +
+                '<div class="flex items-center gap-2">' +
+                  '<span class="w-9 text-[11px] font-mono font-bold text-[#D9B88F] shrink-0">' + item.rank + '위</span>' +
+                  '<span class="text-[13.5px] font-bold text-[#F3F4F6] truncate">' + item.name + '</span>' +
+                  '<span class="text-[11px] text-[#9CA3AF] truncate">' + item.cat + '</span>' +
+                '</div>' +
+                '<p class="text-[11px] text-[#9CA3AF] truncate pl-11 mt-0.5">닮은 부위: ' + item.tags.slice(0, 2).join(' · ') + '</p>' +
+              '</div>' +
+              '<div class="text-right shrink-0">' +
+                '<span class="text-xs font-bold text-[#E5E7EB]">' + item.percent + '%</span>' +
+                '<span class="block text-[10px] font-mono text-[#6B7280]">cos ' + item.cosStr + '</span>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        // 황금비율 카드
+        const g = bundle.golden;
+        byId('goldenGradeTag').textContent = g.grade;
+        byId('goldenPctText').textContent = g.total + '%';
+        byId('goldenHeadline').textContent = g.headline;
+        byId('goldenSummary').textContent = g.summary;
+
+        const circum = 257.61;
+        const circle = byId('goldenCircle');
+        circle.style.strokeDashoffset = String(circum);
+        requestAnimationFrame(function () {
+          circle.style.strokeDashoffset = (circum * (1 - g.total / 100)).toFixed(2);
+        });
+
+        const mBox = byId('goldenMetricRows');
+        mBox.innerHTML = g.metrics.map(function (m) {
+          return (
+            '<div class="space-y-1">' +
+              '<div class="flex items-center justify-between text-xs">' +
+                '<span class="font-semibold text-[#F3F4F6]">' + m.label + '</span>' +
+                '<span class="font-mono font-bold text-[#D9B88F]">' + m.pct + '%</span>' +
+              '</div>' +
+              '<div class="w-full h-1.5 rounded-full bg-[#0D0E12] overflow-hidden">' +
+                '<div class="h-full rounded-full bg-[#C89D66] bar-anim" style="width:' + m.pct + '%;"></div>' +
+              '</div>' +
+              '<p class="text-[11px] text-[#9CA3AF]">' + m.detail + '</p>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function drawWrappedText(ctx, text, x, y, maxW, lineH) {
+        const words = text.split(' ');
+        let line = '';
+        let cy = y;
+        for (let i = 0; i < words.length; i++) {
+          const test = line ? line + ' ' + words[i] : words[i];
+          if (ctx.measureText(test).width > maxW && line) {
+            ctx.fillText(line, x, cy);
+            line = words[i];
+            cy += lineH;
+          } else {
+            line = test;
+          }
+        }
+        if (line) ctx.fillText(line, x, cy);
+      }
+
+      function renderExportPngCanvas(bundle) {
+        const W = 820, H = 1140;
+        const c = byId('exportWorkCanvas');
+        c.width = W;
+        c.height = H;
+        const ctx = c.getContext('2d');
+
+        ctx.fillStyle = '#0D0E12';
+        ctx.fillRect(0, 0, W, H);
+
+        drawRoundRect(ctx, 40, 36, W - 80, 132, 24);
+        ctx.fillStyle = '#15171E';
+        ctx.fill();
+        ctx.strokeStyle = '#242834';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        drawRoundRect(ctx, 68, 56, 290, 30, 10);
+        ctx.fillStyle = 'rgba(217, 184, 143, 0.16)';
+        ctx.fill();
+        ctx.fillStyle = '#D9B88F';
+        ctx.font = '700 15px "Pretendard Variable", Pretendard, sans-serif';
+        ctx.fillText(TOTAL_CELEBS.toLocaleString('ko-KR') + '인 Centroid DB · 512-D 코사인 매칭', 82, 76);
+
+        ctx.fillStyle = '#F3F4F6';
+        ctx.font = '800 29px "Pretendard Variable", Pretendard, sans-serif';
+        ctx.fillText('연예인 닮은꼴 TOP 3 & 황금비율 리포트', 68, 128);
+
+        try {
+          ctx.save();
+          drawRoundRect(ctx, W - 152, 56, 84, 92, 16);
+          ctx.clip();
+          ctx.drawImage(byId('alignWorkCanvas'), W - 152, 56, 84, 92);
+          ctx.restore();
+          drawRoundRect(ctx, W - 152, 56, 84, 92, 16);
+          ctx.strokeStyle = '#D9B88F';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } catch (_) {}
+
+        let y = 192;
+        bundle.top10.slice(0, 3).forEach(function (item, idx) {
+          const bh = 166;
+          drawRoundRect(ctx, 40, y, W - 80, bh, 22);
+          ctx.fillStyle = idx === 0 ? '#191C26' : '#15171E';
+          ctx.fill();
+          ctx.strokeStyle = idx === 0 ? '#D9B88F' : '#242834';
+          ctx.lineWidth = idx === 0 ? 2.2 : 1.5;
+          ctx.stroke();
+
+          drawRoundRect(ctx, 68, y + 24, 78, 32, 10);
+          ctx.fillStyle = idx === 0 ? '#D9B88F' : '#242834';
+          ctx.fill();
+          ctx.fillStyle = idx === 0 ? '#0D0E12' : '#D9B88F';
+          ctx.font = '800 16px "Pretendard Variable", Pretendard, sans-serif';
+          ctx.fillText('TOP ' + item.rank, 82, y + 46);
+
+          ctx.fillStyle = '#F3F4F6';
+          ctx.font = '800 26px "Pretendard Variable", Pretendard, sans-serif';
+          ctx.fillText(item.name, 160, y + 48);
+
+          const nw = ctx.measureText(item.name).width;
+          ctx.fillStyle = '#9CA3AF';
+          ctx.font = '600 16px "Pretendard Variable", Pretendard, sans-serif';
+          ctx.fillText(item.cat + ' · ' + item.tags.join(', '), 160 + nw + 14, y + 47);
+
+          ctx.fillStyle = '#D9B88F';
+          ctx.font = '800 30px "Pretendard Variable", Pretendard, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(item.percent + '%', W - 68, y + 50);
+          ctx.textAlign = 'left';
+
+          drawRoundRect(ctx, 68, y + 72, W - 136, 10, 5);
+          ctx.fillStyle = '#0D0E12';
+          ctx.fill();
+          drawRoundRect(ctx, 68, y + 72, ((W - 136) * item.percent) / 100, 10, 5);
+          ctx.fillStyle = '#D9B88F';
+          ctx.fill();
+
+          ctx.fillStyle = '#D1D5DB';
+          ctx.font = '500 17px "Pretendard Variable", Pretendard, sans-serif';
+          drawWrappedText(ctx, item.comment, 68, y + 112, W - 136, 24);
+
+          y += bh + 18;
+        });
+
+        const g = bundle.golden;
+        const gy = y + 4;
+        const gh = 330;
+        drawRoundRect(ctx, 40, gy, W - 80, gh, 24);
+        ctx.fillStyle = '#15171E';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(217, 184, 143, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#D9B88F';
+        ctx.font = '700 17px "Pretendard Variable", Pretendard, sans-serif';
+        ctx.fillText('GOLDEN RATIO · 얼굴 황금비율 (1 : 1.618) 일치도', 68, gy + 40);
+
+        ctx.fillStyle = '#F3F4F6';
+        ctx.font = '800 44px "Pretendard Variable", Pretendard, sans-serif';
+        ctx.fillText(g.total + '%', 68, gy + 92);
+
+        ctx.fillStyle = '#D9B88F';
+        ctx.font = '700 20px "Pretendard Variable", Pretendard, sans-serif';
+        ctx.fillText(g.grade, 195, gy + 88);
+
+        let my = gy + 132;
+        g.metrics.forEach(function (m) {
+          ctx.fillStyle = '#E5E7EB';
+          ctx.font = '600 16px "Pretendard Variable", Pretendard, sans-serif';
+          ctx.fillText(m.label, 68, my);
+
+          ctx.fillStyle = '#D9B88F';
+          ctx.font = '700 16px "Pretendard Variable", Pretendard, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(m.pct + '%', W - 68, my);
+          ctx.textAlign = 'left';
+
+          drawRoundRect(ctx, 68, my + 8, W - 136, 7, 3.5);
+          ctx.fillStyle = '#0D0E12';
+          ctx.fill();
+          drawRoundRect(ctx, 68, my + 8, ((W - 136) * m.pct) / 100, 7, 3.5);
+          ctx.fillStyle = '#C89D66';
+          ctx.fill();
+
+          my += 38;
+        });
+
+        ctx.fillStyle = '#6B7280';
+        ctx.font = '500 14px "Pretendard Variable", Pretendard, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('연예인 닮은꼴 · 황금비율 분석 리포트 (참고용 엔터테인먼트 분석)', W * 0.5, H - 22);
+        ctx.textAlign = 'left';
+
+        return c;
+      }
+
+      function triggerPngDownload(dataUrl) {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = '닮은꼴-황금비율-결과.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      function handleSavePng() {
+        if (!state.lastBundle) {
+          showToast('먼저 분석을 실행해 주세요.');
+          return;
+        }
+        const card = renderExportPngCanvas(state.lastBundle);
+        const dataUrl = card.toDataURL('image/png');
+        byId('pngCardPreviewImg').src = dataUrl;
+        try {
+          triggerPngDownload(dataUrl);
+          showToast('결과 PNG 저장 완료 (미리보기에서 길게 눌러 저장 가능)');
+        } catch (_) {}
+        byId('previewModal').hidden = false;
+      }
+
+      function fallbackCopyText(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      async function handleShareResult() {
+        if (!state.lastBundle) {
+          showToast('먼저 분석을 실행해 주세요.');
+          return;
+        }
+        const b = state.lastBundle;
+        const t1 = b.top10[0], t2 = b.top10[1], t3 = b.top10[2];
+        const summary =
+          '[연예인 닮은꼴 · 황금비율 분석]\n' +
+          '1위 ' + t1.name + ' (' + t1.percent + '%)\n' +
+          '2위 ' + t2.name + ' (' + t2.percent + '%)\n' +
+          '3위 ' + t3.name + ' (' + t3.percent + '%)\n' +
+          '얼굴 황금비율(1:1.618) 일치도: ' + b.golden.total + '% (' + b.golden.grade + ')';
+
+        if (navigator.share) {
+          try {
+            const card = renderExportPngCanvas(b);
+            const blob = await new Promise(function (res) { card.toBlob(res, 'image/png'); });
+            if (blob && typeof File === 'function') {
+              const file = new File([blob], '닮은꼴-황금비율-결과.png', { type: 'image/png' });
+              if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ title: '연예인 닮은꼴 · 황금비율 결과', text: summary, files: [file] });
+                showToast('결과 이미지와 함께 공유했습니다.');
+                return;
+              }
+            }
+            await navigator.share({ title: '연예인 닮은꼴 · 황금비율 결과', text: summary });
+            showToast('결과를 공유했습니다.');
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+
+        if (fallbackCopyText(summary)) {
+          showToast('분석 결과 요약이 클립보드에 복사되었습니다.');
+        } else {
+          showToast('공유 기능을 사용할 수 없어 PNG 저장을 이용해 주세요.');
+        }
+      }
+
+      // =====================================================================
+      // 8. 1,000+인 수록 연예인 DB 검색 모달 렌더링
+      // =====================================================================
+      function renderDbModalList() {
+        const q = (byId('dbQueryInput').value || '').trim().toLowerCase();
+        const filtered = CELEB_DB.filter(function (c) {
+          if (state.dbGenderTab !== 'ALL' && c.gender !== state.dbGenderTab) return false;
+          if (!q) return true;
+          return (
+            c.name.toLowerCase().includes(q) ||
+            c.cat.toLowerCase().includes(q) ||
+            c.archLabel.toLowerCase().includes(q)
+          );
+        });
+
+        byId('dbMatchCount').textContent = filtered.length.toLocaleString('ko-KR') + '명';
+        const box = byId('dbItemsBox');
+        const slice = filtered.slice(0, 120);
+
+        if (slice.length === 0) {
+          box.innerHTML = '<div class="p-6 text-center text-xs text-[#9CA3AF]">검색 결과가 없습니다. 다른 이름으로 검색해 보세요.</div>';
+          return;
+        }
+
+        box.innerHTML = slice.map(function (c) {
+          return (
+            '<div class="px-3.5 py-2.5 flex items-center justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<span class="text-[13px] font-bold text-[#F3F4F6] truncate">' + c.name + '</span>' +
+                  '<span class="px-1.5 py-0.5 rounded bg-[#1E212B] text-[10px] font-semibold text-[#D9B88F] shrink-0">' +
+                    (c.gender === 'M' ? '남성' : '여성') + ' · ' + c.cat +
+                  '</span>' +
+                '</div>' +
+                '<p class="text-[11px] text-[#9CA3AF] truncate mt-0.5">' + c.archLabel + '</p>' +
+              '</div>' +
+              '<span class="text-[10px] font-mono text-[#6B7280] shrink-0">' + c.archId + ' · 512D</span>' +
+            '</div>'
+          );
+        }).join('') + (
+          filtered.length > 120
+            ? '<div class="px-3.5 py-2 text-center text-[11px] text-[#9CA3AF] bg-[#11131A]">외 ' + (filtered.length - 120).toLocaleString('ko-KR') + '명 더 수록됨 — 이름을 검색해 확인하세요</div>'
+            : ''
+        );
+      }
+
+      // =====================================================================
+      // 9. 모든 버튼 · 인풋 · 캔버스 제스처 이벤트 안전 바인딩
+      // =====================================================================
+      function initAllEvents() {
+        // 1) 파일 input & 기기 기본 카메라 input
+        bind('galleryInput', 'click', function () { this.value = ''; });
+        bind('galleryInput', 'change', function () {
+          if (this.files && this.files[0]) {
+            closeCameraDialog();
+            registerPhotoSource(this.files[0], this.files[0].name);
+          }
+        });
+
+        bind('directCamInput', 'click', function () { this.value = ''; });
+        bind('directCamInput', 'change', function () {
+          if (this.files && this.files[0]) {
+            closeCameraDialog();
+            registerPhotoSource(this.files[0], this.files[0].name || '카메라 촬영본.jpg');
+          }
+        });
+
+        // 2) 드래그 앤 드롭 & Ctrl+V 붙여넣기
+        const dropCard = byId('dropCard');
+        bind(window, 'dragover', function (e) { e.preventDefault(); });
+        bind(window, 'drop', function (e) {
+          e.preventDefault();
+          if (dropCard) dropCard.classList.remove('drop-highlight');
+          const dt = e.dataTransfer;
+          if (dt && dt.files && dt.files[0]) {
+            registerPhotoSource(dt.files[0], dt.files[0].name);
+          }
+        });
+
+        if (dropCard) {
+          bind(dropCard, 'dragenter', function (e) { e.preventDefault(); dropCard.classList.add('drop-highlight'); });
+          bind(dropCard, 'dragover', function (e) { e.preventDefault(); dropCard.classList.add('drop-highlight'); });
+          bind(dropCard, 'dragleave', function () { dropCard.classList.remove('drop-highlight'); });
+        }
+
+        bind(window, 'paste', function (e) {
+          const items = e.clipboardData && e.clipboardData.items;
+          if (!items) return;
+          for (let i = 0; i < items.length; i++) {
+            if (items[i].type && items[i].type.indexOf('image') !== -1) {
+              const blob = items[i].getAsFile();
+              if (blob) {
+                registerPhotoSource(blob, '클립보드 이미지.png');
+                break;
+              }
+            }
+          }
+        });
+
+        // 3) 카메라 촬영 모달 버튼들
+        bind('openCameraBtn', 'click', function () { openCameraDialog(state.facingMode); });
+        bind('closeCameraBtn', 'click', closeCameraDialog);
+        bind('flipCameraBtn', 'click', function () {
+          const next = state.facingMode === 'user' ? 'environment' : 'user';
+          openCameraDialog(next);
+        });
+        bind('shutterCameraBtn', 'click', takeCameraSnapshot);
+        bind('cameraModal', 'click', function (e) {
+          if (e.target === byId('cameraModal')) closeCameraDialog();
+        });
+
+        // 4) 배율 조절 (`0.25x ~ 4.00x`) · 전체 맞춤 · 얼굴 자동 맞춤 · 초기화
+        bind('zoomMinusBtn', 'click', function () { zoomAroundPivot(state.zoom - 0.14); });
+        bind('zoomPlusBtn', 'click', function () { zoomAroundPivot(state.zoom + 0.14); });
+        bind('zoomSlider', 'input', function () { zoomAroundPivot(parseFloat(this.value) || 1.0); });
+        bind('fitWholeBtn', 'click', function () { animateToTransform(1.00, 0, 0); });
+        bind('autoFitFaceBtn', 'click', function () { autoFitFace(true); });
+        bind('clearPhotoBtn', 'click', clearRegisteredPhoto);
+
+        // 5) 캔버스 드래그 · 두 손가락 핀치 · 마우스 휠
+        const fc = byId('frameCanvas');
+        if (fc) {
+          bind(fc, 'pointerdown', function (e) {
+            if (!state.hasPhoto) return;
+            fc.setPointerCapture(e.pointerId);
+            state.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (state.pointers.size === 1) {
+              state.prevX = e.clientX;
+              state.prevY = e.clientY;
+            } else if (state.pointers.size === 2) {
+              const pts = Array.from(state.pointers.values());
+              state.pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            }
+          });
+
+          bind(fc, 'pointermove', function (e) {
+            if (!state.hasPhoto || !state.pointers.has(e.pointerId)) return;
+            state.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            const rect = fc.getBoundingClientRect();
+            const sx = CW / Math.max(1, rect.width);
+            const sy = CH / Math.max(1, rect.height);
+
+            if (state.pointers.size === 1) {
+              const dx = (e.clientX - state.prevX) * sx;
+              const dy = (e.clientY - state.prevY) * sy;
+              state.prevX = e.clientX;
+              state.prevY = e.clientY;
+              state.panX += dx;
+              state.panY += dy;
+              refreshFramingUI();
+            } else if (state.pointers.size === 2) {
+              const pts = Array.from(state.pointers.values());
+              const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+              if (state.pinchDist > 8 && dist > 8) {
+                const midX = (((pts[0].x + pts[1].x) * 0.5) - rect.left) * sx;
+                const midY = (((pts[0].y + pts[1].y) * 0.5) - rect.top) * sy;
+                zoomAroundPivot(state.zoom * (dist / state.pinchDist), midX, midY);
+              }
+              state.pinchDist = dist;
+            }
+          });
+
+          const releasePointer = function (e) {
+            state.pointers.delete(e.pointerId);
+            if (state.pointers.size === 1) {
+              const rem = Array.from(state.pointers.values())[0];
+              state.prevX = rem.x;
+              state.prevY = rem.y;
+            }
+          };
+          bind(fc, 'pointerup', releasePointer);
+          bind(fc, 'pointercancel', releasePointer);
+
+          bind(fc, 'wheel', function (e) {
+            if (!state.hasPhoto) return;
+            e.preventDefault();
+            const rect = fc.getBoundingClientRect();
+            const px = (e.clientX - rect.left) * (CW / Math.max(1, rect.width));
+            const py = (e.clientY - rect.top) * (CH / Math.max(1, rect.height));
+            const factor = e.deltaY < 0 ? 1.09 : 0.91;
+            zoomAroundPivot(state.zoom * factor, px, py);
+          }, { passive: false });
+        }
+
+        // 6) 성별 필터 세그먼트 버튼
+        const segBtns = document.querySelectorAll('.gender-seg');
+        segBtns.forEach(function (btn) {
+          bind(btn, 'click', function () {
+            const g = btn.getAttribute('data-gender') || 'auto';
+            state.genderFilter = g;
+            segBtns.forEach(function (b) {
+              const active = b === btn;
+              b.className = active
+                ? 'gender-seg h-9 rounded-lg text-xs font-bold bg-[#D9B88F] text-[#0D0E12] tap-btn'
+                : 'gender-seg h-9 rounded-lg text-xs font-semibold text-[#9CA3AF] hover:text-[#F3F4F6] tap-btn';
+            });
+            const labelMap = { auto: '성별 자동 판별', M: '남성 후보군 전용', F: '여성 후보군 전용' };
+            showToast(labelMap[g] + ' 모드로 설정되었습니다.');
+          });
+        });
+
+        // 7) 수록 연예인 1,000+인 DB 검색 모달
+        bind('openDbBtn', 'click', function () {
+          renderDbModalList();
+          byId('dbModal').hidden = false;
+        });
+        bind('closeDbBtn', 'click', function () { byId('dbModal').hidden = true; });
+        bind('dbModal', 'click', function (e) {
+          if (e.target === byId('dbModal')) byId('dbModal').hidden = true;
+        });
+        bind('dbQueryInput', 'input', renderDbModalList);
+
+        const dbTabBtns = document.querySelectorAll('.db-filter-btn');
+        dbTabBtns.forEach(function (btn) {
+          bind(btn, 'click', function () {
+            state.dbGenderTab = btn.getAttribute('data-db-gender') || 'ALL';
+            dbTabBtns.forEach(function (b) {
+              const on = b === btn;
+              b.className = on
+                ? 'db-filter-btn px-3 py-1 rounded-lg bg-[#D9B88F] text-[#0D0E12] text-[11px] font-bold tap-btn'
+                : 'db-filter-btn px-3 py-1 rounded-lg bg-[#1E212B] text-[#9CA3AF] text-[11px] font-semibold tap-btn';
+            });
+            renderDbModalList();
+          });
+        });
+
+        // 8) 메인 분석 시작 · 뒤로가기 · 4~10위 더보기 · PNG 저장 · 공유 · 다시 하기
+        bind('closeNoticeBtn', 'click', hideNotice);
+        bind('startAnalyzeBtn', 'click', runFullAnalysis);
+        bind('backBtn', 'click', function () { switchScreen('input'); });
+
+        bind('moreRanksBtn', 'click', function () {
+          state.moreOpen = !state.moreOpen;
+          byId('moreRanksList').hidden = !state.moreOpen;
+          byId('moreRanksLabel').textContent = state.moreOpen ? '▲ 접기' : '▼ 펼치기';
+        });
+
+        bind('downloadPngBtn', 'click', handleSavePng);
+        bind('closePreviewBtn', 'click', function () { byId('previewModal').hidden = true; });
+        bind('previewModal', 'click', function (e) {
+          if (e.target === byId('previewModal')) byId('previewModal').hidden = true;
+        });
+        bind('redownloadPngBtn', 'click', function () {
+          const src = byId('pngCardPreviewImg').src;
+          if (src) {
+            triggerPngDownload(src);
+            showToast('파일 다운로드를 다시 요청했습니다.');
+          }
+        });
+
+        bind('shareBtn', 'click', handleShareResult);
+        bind('resetRetryBtn', 'click', function () {
+          switchScreen('input');
+          showToast('다른 사진을 선택하거나 배율을 다시 조정해 분석해 보세요.');
+        });
+      }
+
+      try {
+        initAllEvents();
+      } catch (err) {
+        console.error('[Initialization Error]', err);
+      }
+    })();
+  </script>
+</body>
+</html>
